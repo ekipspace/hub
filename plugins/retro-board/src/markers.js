@@ -10,12 +10,3 @@ export function markerToken(index) {
 export function markerColor(index) {
   return `var(${markerToken(index)})`;
 }
-
-/* Katılımcı noktası: sunucudaki colorFor ile aynı formül, böylece bir kişinin rengi
-   katılımcı listesinde ve kart altında aynıdır. */
-export function personColor(name) {
-  let hash = 0;
-  const s = String(name || "");
-  for (let i = 0; i < s.length; i++) hash = (hash * 31 + s.charCodeAt(i)) >>> 0;
-  return `hsl(${hash % 360}, 45%, 45%)`;
-}

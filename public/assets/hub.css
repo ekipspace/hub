@@ -384,6 +384,9 @@ pre code { background: none; border: 0; padding: 0; }
   .hub-bar__in { padding: 0 var(--s4); gap: var(--s3); }
   .wrap { padding: var(--s4) var(--s4) var(--s7); }
   .hub-home > span:not(.hub-mark) { display: none; }
+  .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

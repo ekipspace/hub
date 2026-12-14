@@ -25,6 +25,7 @@
     .section { margin-bottom: var(--s7); }
     .wrap > .note { margin-bottom: var(--s5); }
     .section__head { display: flex; align-items: baseline; gap: var(--s3); flex-wrap: wrap; margin-bottom: var(--s3); }
+    .section__head h2 { font-size: 15px; }
 
     .chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
     .chip {
@@ -50,7 +51,7 @@
     .tool__top h3 a:hover { color: var(--accent); }
     .tool__fav {
       margin-left: auto; display: grid; place-items: center; width: 32px; height: 32px;
-      border: 0; border-radius: 8px; background: none; color: var(--idle); cursor: pointer;
+      border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer;
       transition: color 150ms var(--ease), background-color 150ms var(--ease);
     }
     .tool__fav:hover { background: var(--bg); color: var(--ink); }
@@ -64,7 +65,7 @@
     .skeleton { height: 158px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--border); }
     .skeleton::after { content: ""; display: block; width: 46%; height: 14px; margin: 28px 18px; border-radius: 7px; background: var(--bg); }
 
-    .events time { color: var(--muted); min-width: 92px; }
+    .events time { color: var(--muted); min-width: 92px; white-space: nowrap; }
     .events .rows > * { display: flex; gap: var(--s4); align-items: baseline; }
     .events b { font-weight: 600; }
     .events .is-bad span { color: var(--danger); }
@@ -74,7 +75,7 @@
 
     @media (max-width: 720px) {
       .bar-links .btn span { display: none; }
-      .hub-brand > span:last-child { display: none; }
+      .hub-brand > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
       .search .kbd { display: none; }
       .events time { min-width: 0; }
     }
@@ -94,10 +95,10 @@
         <kbd class="kbd" aria-hidden="true">/</kbd>
       </label>
       <nav class="bar-links" aria-label="Hub bağlantıları">
-        <a class="btn btn--ghost" href="https://github.com/ekipspace/hub#yeni-plugin-ekleme">
+        <a class="btn btn--ghost" href="https://github.com/ekipspace/hub#yeni-plugin-ekleme" aria-label="Araç ekle">
           <svg class="icon icon--sm" aria-hidden="true"><use href="assets/icons.svg#plus"/></svg><span>Araç ekle</span>
         </a>
-        <a class="btn btn--ghost" href="https://github.com/ekipspace/hub">
+        <a class="btn btn--ghost" href="https://github.com/ekipspace/hub" aria-label="GitHub">
           <svg class="icon icon--sm" aria-hidden="true"><use href="assets/icons.svg#external"/></svg><span>GitHub</span>
         </a>
       </nav>
@@ -105,7 +106,7 @@
   </header>
 
   <main class="wrap">
-    <p class="note note--warn" id="staticNote" hidden>
+    <p class="note" id="staticNote" hidden>
       <svg class="icon icon--sm" aria-hidden="true"><use href="assets/icons.svg#info"/></svg>
       <span>Bu, hub'ın GitHub Pages'teki statik kopyası. Sunucu gerektiren araçlar burada açılmaz; tam sürümde çalışırlar.</span>
     </p>
@@ -246,8 +247,13 @@
         $("noResults").innerHTML = `<strong>“${esc($("searchInput").value.trim())}” ile eşleşen araç yok.</strong> Aramayı temizlemek için <kbd class="kbd">Esc</kbd>.`;
       }
 
-      const inBrowser = plugins.filter((p) => !p.hasBackend).length;
-      $("summary").textContent = `${plugins.length} araç · ${inBrowser} tarayıcıda, ${plugins.length - inBrowser} sunucuda çalışır`;
+      if (STATIC) {
+        const here = plugins.filter(openable).length;
+        $("summary").textContent = `${plugins.length} araç · ${here} burada açılır, ${plugins.length - here} sunucu gerekir`;
+      } else {
+        const inBrowser = plugins.filter((p) => !p.hasBackend).length;
+        $("summary").textContent = `${plugins.length} araç · ${inBrowser} tarayıcıda, ${plugins.length - inBrowser} sunucuda çalışır`;
+      }
 
       /* son açılanlar */
       const recent = getRecent().map((r) => ({ r, p: plugins.find((x) => x.id === r.id) })).filter((x) => x.p && openable(x.p));

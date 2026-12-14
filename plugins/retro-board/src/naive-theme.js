@@ -11,7 +11,7 @@ const t = {
   borderStrong: "#c3cbd6",
   ink: "#14213d",
   muted: "#56617a",
-  placeholder: "#6b7588",
+  placeholder: "#56617a",
   idle: "#aab3c2",
   accent: "#0f766e",
   accentHover: "#0c5f59",

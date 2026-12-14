@@ -5,12 +5,14 @@ import { useBoardStore } from "./stores/board";
 import { HOME_URL } from "./base";
 import { themeOverrides } from "./naive-theme";
 import { toast, showToast } from "./toast";
+import { askConfirm } from "./confirm";
 import Icon from "./components/Icon.vue";
 import BoardColumn from "./components/BoardColumn.vue";
 import NameDialog from "./components/NameDialog.vue";
 import TemplateDialog from "./components/TemplateDialog.vue";
 import GifPicker from "./components/GifPicker.vue";
 import PdfExport from "./components/PdfExport.vue";
+import ConfirmDialog from "./components/ConfirmDialog.vue";
 
 const store = useBoardStore();
 const nameDialog = ref(null);
@@ -88,15 +90,19 @@ async function copyShare() {
   }
 }
 
-function clearAll() {
+async function clearAll() {
   if (!store.items.length) {
     showToast("Silinecek madde yok.");
     return;
   }
-  const question = store.roomId
-    ? "Tüm maddeler herkes için silinecek. Emin misiniz?"
-    : "Bu board'daki tüm maddeler silinecek. Emin misiniz?";
-  if (confirm(question)) store.clearAll();
+  const ok = await askConfirm({
+    title: "Tüm maddeler silinsin mi?",
+    body: store.roomId
+      ? "Maddeler board'daki herkes için silinir, geri alınamaz."
+      : "Bu board'daki maddeler silinir, geri alınamaz.",
+    action: "Maddeleri sil",
+  });
+  if (ok) store.clearAll();
 }
 
 function exportPdf() {
@@ -217,7 +223,6 @@ function exportPdf() {
 
           <ul v-if="store.participants.length" class="people" aria-label="Katılımcılar">
             <li v-for="p in store.participants" :key="p.id" class="badge">
-              <span class="dot" :style="{ background: p.color }" aria-hidden="true"></span>
               {{ p.name }}{{ store.me && p.id === store.me.id ? " (sen)" : "" }}
             </li>
           </ul>
@@ -268,6 +273,7 @@ function exportPdf() {
 
     <NameDialog ref="nameDialog" />
     <TemplateDialog ref="tplDialog" />
+    <ConfirmDialog />
     <GifPicker />
     <PdfExport ref="pdfExport" />
 

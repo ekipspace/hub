@@ -28,7 +28,7 @@ related_targets: []
 - **STORY:** The visitor sees every tool with a sentence on what it does and whether it is running,
   finds the one they need by reading or by typing, and opens it with a click or its number key.
   Inside a tool the same bar, type and controls tell them they are still in the hub.
-- **FIRST VIEWPORT:** A 64px white bar: hub mark and name left, a 520px search field with a `/`
+- **FIRST VIEWPORT:** A 56px white bar: hub mark and name left, a 520px search field with a `/`
   key hint, quiet links right. Below it, on the grey ground in a 1168px column: "Son açtıkların"
   as a row of compact chips, then "Tüm araçlar" as a three-column grid of cards (icon tile, name,
   favourite star, description, then "Aç", status and number key). "Aç" is the primary action.

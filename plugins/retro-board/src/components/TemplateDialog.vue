@@ -5,6 +5,7 @@ import { useBoardStore } from "../stores/board";
 import { withBase } from "../base";
 import { LOCAL_TEMPLATES } from "../templates";
 import { markerColor } from "../markers";
+import { askConfirm } from "../confirm";
 import Icon from "./Icon.vue";
 
 const EXAMPLES = ["Ne iyi gitti?", "Neyi düzeltmeliyiz?", "Aksiyon maddeleri", "Teşekkürler", "Sorular"];
@@ -56,13 +57,13 @@ function createCustom() {
 async function create(templateId, cols) {
   if (busyId.value) return;
   // Tek cihaz modunda yeni board eskisinin yerine geçer
-  if (
-    !store.backend &&
-    !store.roomId &&
-    store.items.length &&
-    !confirm("Bu cihazdaki board ve maddeleri silinip yenisi kurulacak. Emin misiniz?")
-  ) {
-    return;
+  if (!store.backend && !store.roomId && store.items.length) {
+    const ok = await askConfirm({
+      title: "Mevcut board silinsin mi?",
+      body: "Bu cihazdaki board ve maddeleri silinir, yerine yenisi kurulur. Geri alınamaz.",
+      action: "Sil ve yenisini kur",
+    });
+    if (!ok) return;
   }
   error.value = "";
   busyId.value = templateId;

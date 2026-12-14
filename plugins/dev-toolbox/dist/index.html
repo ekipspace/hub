@@ -251,7 +251,6 @@
     function setOut(out, state, text, copyable = state === "plain" || state === "ok") {
       out.textContent = text;
       out.classList.toggle("is-empty", state === "empty");
-      out.classList.toggle("code--ok", state === "ok");
       out.classList.toggle("code--bad", state === "bad");
       const btn = document.querySelector(`[data-copy="${out.id}"]`);
       if (btn) { btn.disabled = !copyable; resetCopy(btn); }
@@ -276,6 +275,7 @@
       });
       document.querySelectorAll(".panel").forEach((p) => { p.hidden = p.dataset.p !== tab.dataset.t; });
       if (focus) tab.focus();
+      tab.scrollIntoView({ inline: "nearest", block: "nearest" });
     }
     $("tabs").addEventListener("click", (e) => {
       const tab = e.target.closest(".tab");

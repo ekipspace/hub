@@ -1,7 +1,6 @@
 <script setup>
 import { ref, computed } from "vue";
 import { useBoardStore } from "../stores/board";
-import { personColor } from "../markers";
 import Icon from "./Icon.vue";
 
 const props = defineProps({
@@ -27,7 +26,6 @@ function onKeydown(e) {
   }
 }
 
-const authorColor = computed(() => personColor(props.item.author));
 const isAction = computed(() => store.isActionCol(props.item.col));
 /* Metinsiz kart: GIF'li kartta ne yapılacağını söyler, GIF'i de yoksa kart boştur */
 const placeholder = computed(() => {
@@ -66,7 +64,7 @@ const placeholder = computed(() => {
 
     <div class="rcard__foot">
       <span v-if="item.author" class="rcard__author">
-        <span class="dot" :style="{ background: authorColor }" aria-hidden="true"></span>{{ item.author }}
+        {{ item.author }}
       </span>
 
       <div class="rcard__actions">

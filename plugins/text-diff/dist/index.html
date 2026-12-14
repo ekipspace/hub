@@ -281,7 +281,9 @@
     }
 
     /* ---------- Render ---------- */
-    let mode = "split";
+    /* Dar ekranda yan yana tablo sığmaz; alt alta görünümle başla */
+    let mode = matchMedia("(max-width: 800px)").matches ? "line" : "split";
+    document.querySelectorAll("#mode button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
     const HINT_START = `İki metni girip <strong>Karşılaştır</strong>'a bas. Satır ve sözcük farkları işaretlenir. Kısayol: <kbd class="kbd">Ctrl</kbd> <kbd class="kbd">Enter</kbd>`;
     const HINT_SAME = `${icon("check")}<strong>Metinler birebir aynı.</strong>`;
 
