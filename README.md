@@ -35,10 +35,11 @@ hub/
   scripts/
     build-plugins.js   # build'li pluginleri derler, statikleri doğrular
     build-pages.js     # GitHub Pages için statik kopya (dist/)
+    sync-mock-engine.js  # Mock API motorunu Edge Function'a kopyalar
     preview-pages.js   # dist/ çıktısını /hub/ altında lokal sunar
   supabase/
     migrations/     # veritabanı şeması ve fonksiyonları (SQL)
-    functions/      # Edge Function'lar (gifs)
+    functions/      # Edge Function'lar (gifs, mock)
     config.jsonc    # Supabase CLI ayarı
   PRODUCT.md / DESIGN.md   # ürün ve tasarım kaydı (Impeccable)
   .claude/ .impeccable/    # Impeccable skill'i, ajanları ve ayarı
@@ -89,7 +90,8 @@ Landing sayfasından plugin'e tıkla → backend otomatik başlar, istek proxy'l
      `<symbol>` ekle (24x24, sadece çizgi, 1.6 kalınlık); yoksa genel `tool` ikonu çıkar.
    - `pages`: GitHub Pages kopyasında ne olacağı. `true` tarayıcıda tam çalışır, `"local"`
      backend'i var ama onsuz da çalışır, `"supabase"` sunucu işini orada Supabase görür
-     ([Supabase](#supabase); ayarlı değilse `"local"` gibi davranır), `false` sunucu şart
+     ([Supabase](#supabase); ayarlı değilse `"local"` gibi davranır), `"supabase-only"` aynısıdır
+     ama tek cihaz modu yoktur (ayarlı değilse `false` gibi davranır), `false` sunucu şart
      (katalogda "Sunucu gerekir" yazar). Yazmazsan backend'i olmayan plugin `true`, diğerleri
      `false` sayılır.
 3. Arayüzü ortak tasarım sistemiyle kur: [Tasarım](#tasarım).
@@ -139,8 +141,15 @@ etkilenmez; kendi plugin backend'lerini kullanmaya devam eder.
 | Plugin | Supabase'te ne var |
 | --- | --- |
 | Retro Board | Odalar ve kartlar Postgres'te, canlı senkron Realtime Broadcast ile, katılımcılar Presence ile, GIF araması `gifs` Edge Function'ında |
+| Mock API | Endpoint tanımları Postgres'te, mock adresleri `mock` Edge Function'ında (`https://<ref>.supabase.co/functions/v1/mock/<id>/...`), veri üretici tarayıcıda |
 
-Supabase ayarlı değilse ya da ağdan ulaşılamıyorsa Retro Board tek cihaz moduna düşer.
+Supabase ayarlı değilse ya da ağdan ulaşılamıyorsa Retro Board tek cihaz moduna düşer. Mock API
+ayarsız kopyada yer almaz (katalogda "Sunucu gerekir"); ulaşılamadığında yalnızca veri üretici çalışır.
+
+Mock API'de endpoint listesi bir **çalışma alanına** aittir. Alan ilk açılışta tarayıcıda
+üretilir ve adreste taşınır (`?ws=...`); "Alan linkini kopyala" ile paylaşılan herkes aynı listeyi
+görür ve düzenler. Tam hub'daki gibi herkese ortak tek bir liste yoktur, çünkü statik kopya
+internete açıktır.
 
 ### Kurulum (bir kez)
 
@@ -159,7 +168,8 @@ Supabase ayarlı değilse ya da ağdan ulaşılamıyorsa Retro Board tek cihaz m
 3. **Actions > Deploy Supabase > Run workflow** ile şemayı ve fonksiyonları kur. Sonraki
    değişiklikler `supabase/` altındaki bir dosya `main`'e girince kendiliğinden uygulanır.
 4. **Actions > Deploy to GitHub Pages > Run workflow** ile siteyi yeniden derle. Katalogda
-   Retro Board'un etiketi "Tek cihaz modu" yerine "Canlı" olur.
+   Retro Board'un etiketi "Tek cihaz modu" yerine, Mock API'ninki "Sunucu gerekir" yerine
+   "Canlı" olur.
 5. İsteğe bağlı, GIF araması için: `supabase secrets set GIPHY_API_KEY=... --project-ref <ref>`
    (ya da panelde Edge Functions > Secrets). Anahtar yoksa GIF düğmesi görünmez.
 
@@ -169,19 +179,35 @@ Supabase ayarlı değilse ya da ağdan ulaşılamıyorsa Retro Board tek cihaz m
 
 ### Veri nasıl korunuyor
 
-Hub'da hesap yok; oda kimliği (uuid) linki bilenin girdiği anahtardır. Yayınlanabilir anahtar
-herkese açık olduğu için tablolara doğrudan erişim kapalıdır (RLS açık, politika yok). İstemci
-yalnızca `retro_*` fonksiyonlarını çağırabilir; onlar oda kimliğini ister, sınırları uygular
-(kart 500 karakter, oda başına 500 kart, 2-5 kolon) ve değişikliği odaya yayınlar. Yeni bir plugin
-Supabase kullanacaksa aynı düzeni izlesin: tablo kapalı, erişim fonksiyonla.
+Hub'da hesap yok; oda ya da çalışma alanı kimliği (uuid) linki bilenin girdiği anahtardır.
+Yayınlanabilir anahtar herkese açık olduğu için tablolara doğrudan erişim kapalıdır (RLS açık,
+politika yok). İstemci yalnızca `retro_*` ve `mock_*` fonksiyonlarını çağırabilir; onlar kimliği
+ister ve sınırları uygular (Retro: kart 500 karakter, oda başına 500 kart, 2-5 kolon; Mock API:
+body 20.000 karakter, gecikme en çok 10 sn, alan başına 100 endpoint). Yeni bir plugin Supabase
+kullanacaksa aynı düzeni izlesin: tablo kapalı, erişim fonksiyonla.
+
+Mock adresleri bilerek herkese açıktır (frontend'ler anahtarsız çağırır): adresteki 16 haneli
+kimliği bilen çağırabilir. Gerçek ya da gizli veri mock body'sine konmamalı.
 
 ### Free planın sınırları
 
 - **Duraklatma:** bir hafta az kullanılan proje duraklatılır. `Supabase keepalive` iş akışı her
   gün küçük bir sorgu atar. Yine de duraklarsa panelden "Resume project" ile verisiyle geri gelir.
 - **Yedek yok.** Retro kartları kalıcı kayıt sayılmamalı; saklanacaksa PDF alın.
-- **Saklama süresi:** 30 gün dokunulmayan odalar her gece silinir (`pg_cron`, migration içinde).
+- **Saklama süresi:** 30 gün dokunulmayan odalar ve 30 gündür ne çağrılan ne düzenlenen mock'lar
+  her gece silinir (`pg_cron`, migration içinde).
 - 500 MB veritabanı, 200 eşzamanlı Realtime bağlantısı, ayda 500.000 Edge Function çağrısı.
+  Her mock çağrısı bir Edge Function çağrısıdır; bir mock'u sürekli yoklayan (polling) bir
+  frontend bu kotayı tüketebilir. Panelin kendi liste yenilemesi kotaya girmez.
+- Edge Function, özel alan adı olmayan projede `text/html` yanıtı `text/plain` yapar; JSON ve düz
+  metin mock'ları etkilenmez.
+
+### Mock API motoru
+
+Şablon ve veri üretici tek dosyadadır: `plugins/mock-api/public/engine.mjs`. Node backend'i,
+panel ve `mock` Edge Function aynı kodu kullanır. Edge Function yalnızca `supabase/functions`
+altını paketleyebildiği için orada bir kopya durur; motoru değiştirince
+`node scripts/sync-mock-engine.js` çalıştır. Kopya eskiyse Pages derlemesi ve Supabase dağıtımı durur.
 
 ### Lokal deneme
 

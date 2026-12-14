@@ -32,6 +32,8 @@
   "functions": {
     // Herkese açık GIF araması. Yayınlanabilir anahtar (sb_publishable_...) JWT olmadığı için
     // ağ geçidindeki JWT doğrulaması kapalıdır.
-    "gifs": { "verify_jwt": false }
+    "gifs": { "verify_jwt": false },
+    // Mock adresleri: başka sitelerdeki frontend'ler anahtarsız çağırır.
+    "mock": { "verify_jwt": false }
   }
 }

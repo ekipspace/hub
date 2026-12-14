@@ -36,6 +36,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+      - name: Check generated copies
+        run: node scripts/sync-mock-engine.js --check
       - name: Apply database migrations
         run: npx --yes supabase@3.6.0 db push --remote="$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --yes
       - name: Deploy Edge Functions

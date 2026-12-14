@@ -51,14 +51,15 @@ first use and proxies on the same origin. Adding a tool is one entry in `plugins
 - **Confirmed plan:** Kıraathane (the team's party-game site, a separate repository) will be added
   as a plugin.
 - **Confirmed for the first stage:** on GitHub Pages, Mock API and Bruno Syncer may be missing.
-  Supabase (free plan) is the chosen way to cover server work there; Retro Board is the first
-  plugin moved. Mock API is next. Bruno Syncer works on a local folder and cannot move to it.
+  Supabase (free plan) is the chosen way to cover server work there; Retro Board and Mock API
+  use it. Bruno Syncer works on a local folder and cannot move to it.
 - The interface is in Turkish.
 - The hub keeps favourites and recently opened tools in the browser (`localStorage`); nothing
   about a visitor is stored on a server. There are still no accounts.
 - The full hub's backends are in-memory: a restart loses Retro Board rooms and Mock API endpoints.
-  On the static copy with Supabase, Retro Board rooms and cards are stored in Supabase and deleted
-  after 30 days without use.
+  On the static copy with Supabase, Retro Board rooms and Mock API endpoints are stored in
+  Supabase and deleted after 30 days without use. There, Mock API endpoints belong to a workspace
+  shared by link instead of one list for everyone.
 - The landing page has keyboard shortcuts: `/` focuses search, `1`–`9` open a tool.
 
 ## Brand Commitments

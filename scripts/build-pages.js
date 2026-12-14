@@ -6,7 +6,8 @@
    her plugin plugins.json'daki "pages" alanına göre ele alınır:
      true     tarayıcıda tam çalışır, kopyalanır
      "local"  backend'i var ama onsuz da çalışır (tek cihaz modu), kopyalanır
-     "supabase"  statik kopyada sunucu işini Supabase görür; Supabase ayarlı değilse "local" gibidir
+     "supabase"       statik kopyada sunucu işini Supabase görür; Supabase ayarlı değilse "local" gibidir
+     "supabase-only"  aynısı, ama tek cihaz modu yoktur: Supabase ayarlı değilse false gibidir
      false    backend şart, kopyalanmaz; katalogda "Sunucu gerekir" olarak görünür
    Alan yoksa: backend'i olmayan ve dist'i olan plugin true, diğerleri false sayılır.
    Bütün yollar göreli olduğu için çıktı herhangi bir alt yolda (/hub/ gibi) çalışır.
@@ -25,13 +26,17 @@ const OUT = path.resolve(ROOT, outArg > -1 ? process.argv[outArg + 1] : "dist");
 
 const registry = new Registry();
 
+/* Mock API motorunun Edge Function'daki kopyası kaynağından ayrışmışsa derleme dursun */
+require("child_process").execFileSync(process.execPath, [path.join(__dirname, "sync-mock-engine.js"), "--check"], { stdio: "inherit" });
+
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 fs.cpSync(path.join(ROOT, "public"), OUT, { recursive: true });
 
 function pagesMode(plugin) {
   const hasBackend = !!(plugin.backend && plugin.backend.enabled);
-  const mode = plugin.pages === undefined ? !hasBackend && !!plugin.dist : plugin.pages;
+  let mode = plugin.pages === undefined ? !hasBackend && !!plugin.dist : plugin.pages;
+  if (mode === "supabase-only") mode = supabase ? "supabase" : false;
   if (mode && !plugin.dist) {
     throw new Error(`${plugin.id}: "pages" açık ama "dist" yok; statik kopyaya konacak dosya yok`);
   }
