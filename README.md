@@ -432,7 +432,7 @@ başlayınca dosyalar kaybolmaz. Disk `ReadWriteOnce` olduğu için Deployment t
 `Recreate` stratejisiyle güncellenir (yeni pod, eskisi kapanınca açılır; kısa bir kesinti olur).
 Etkin dosyaların toplamı varsayılan 4 GB'ı (`FILE_DROP_MAX_TOTAL_BYTES`) geçerse yeni yükleme
 reddedilir. Lokalde `FILE_DROP_DIR` verilmezse dosyalar `plugins/file-drop/data/` altına yazılır
-(git'e girmez).
+(`.gitignore` ve `.dockerignore` sayesinde git'e de image'a da girmez).
 
 **Gamehub'ın tam hub'da cihazlar arası çalışması için** Supabase ayarı image derlenirken
 verilir. İkisi de tarayıcıya giden, gizli olmayan değerlerdir ([Supabase](#supabase)):

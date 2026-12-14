@@ -11,3 +11,6 @@ node_modules
 # Lokal Python ortamı image'a taşınmaz; venv image içinde kurulur (Dockerfile).
 **/.venv
 **/__pycache__
+
+# File Drop'un lokalde yüklenen dosyaları image'a girmez; k8s'te bu dosyalar PVC'de durur.
+plugins/file-drop/data
