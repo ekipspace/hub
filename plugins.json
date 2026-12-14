@@ -88,6 +88,33 @@
           "/m"
         ]
       }
+    },
+    {
+      "id": "gamehub",
+      "name": "Gamehub",
+      "description": "Kıraathane: çay molasında ekipçe oynanan parti oyunları. Masa aç, dört harfli kodu paylaş.",
+      "icon": "gamehub",
+      "pages": "supabase",
+      "returnLink": "home",
+      "root": "plugins/gamehub",
+      "dist": "plugins/gamehub/dist",
+      "source": {
+        "repo": "https://github.com/emirbugrataskin/kiraathane",
+        "commit": "eb20bfb36100e9fd9c77162c18d22166cc01102be870d2db494df15277f40cc4"
+      },
+      "build": {
+        "args": [
+          "--base",
+          "./"
+        ],
+        "supabase": {
+          "url": "VITE_SUPABASE_URL",
+          "key": "VITE_SUPABASE_PUBLISHABLE_KEY"
+        }
+      },
+      "backend": {
+        "enabled": false
+      }
     }
   ]
 }

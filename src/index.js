@@ -86,7 +86,7 @@ function serveStatic(req, res, plugin, pathname) {
     fs.readFile(htmlPath, (err, data) => {
       if (err) return send(res, 500, "500");
       res.writeHead(code, { "Content-Type": MIME[".html"] });
-      res.end(withReturnLink(data.toString("utf8")));
+      res.end(withReturnLink(data.toString("utf8"), "/", { homeOnly: plugin.returnLink === "home" }));
     });
   };
 
@@ -251,6 +251,11 @@ const server = http.createServer(async (req, res) => {
       return proxy.web(req, res, { target: `http://127.0.0.1:${plugin.backend.port}` });
     }
 
+    // /apps/<id> (sonda "/" yok): göreli yollar (./assets) bir üst klasöre çözülür, önce düzelt
+    if (plugin.dist && !appMatch[2]) {
+      res.writeHead(302, { Location: `${encodeURIComponent(id)}/${url.search}` });
+      return res.end();
+    }
     if (plugin.dist) return serveStatic(req, res, plugin, pathname);
 
     if (plugin.pathRewrite && plugin.backend && plugin.backend.enabled) {

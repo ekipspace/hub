@@ -3,8 +3,18 @@
 # silinir: final image'a node_modules'tan yalnızca backend'in runtime
 # bağımlılıkları (retro-board için `ws`) gider. Statik pluginlerin commit'li
 # dosyaları aynen geçer; eksikse script build'i durdurur.
-FROM node:20-alpine AS plugin-builder
+#
+# Node 22: Gamehub (Kıraathane) derlemesi en az bu sürümü ister. git: dış kaynaklı
+# pluginler plugins.json'daki commit'ten çekilir (build context'te hazır değilse).
+FROM node:22-alpine AS plugin-builder
+RUN apk add --no-cache git
 WORKDIR /build
+# İsteğe bağlı Supabase ayarı (README, "Supabase"): ayarını derlemeye gömen pluginlere
+# (Gamehub) gider. İkisi de tarayıcıya giden, gizli olmayan değerlerdir. Verilmezse
+# Gamehub tek tarayıcı modunda derlenir.
+#   docker build --build-arg SUPABASE_URL=... --build-arg SUPABASE_PUBLISHABLE_KEY=... .
+ARG SUPABASE_URL=""
+ARG SUPABASE_PUBLISHABLE_KEY=""
 COPY plugins/ /build/plugins/
 COPY plugins.json /build/plugins.json
 COPY scripts/ /build/scripts/
