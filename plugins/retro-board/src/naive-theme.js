@@ -22,7 +22,7 @@ const t = {
   danger: "#b42318",
   dangerHover: "#932017",
   dangerSoft: "#fdecea",
-  overlayShadow: "0 12px 32px -8px rgba(20, 33, 61, 0.22), 0 2px 6px rgba(20, 33, 61, 0.08)",
+  overlayShadow: "0 12px 32px -8px rgba(0, 0, 0, 0.2), 0 2px 6px rgba(0, 0, 0, 0.07)",
   font: '"Geist", system-ui, -apple-system, "Segoe UI", sans-serif',
   mono: '"Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace',
 };

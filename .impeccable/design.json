@@ -1,0 +1,614 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-14T11:54:52Z",
+  "title": "Design System: POC Hub",
+  "extensions": {
+    "colorMeta": {
+      "bg": {
+        "role": "neutral",
+        "displayName": "Serin Gri Zemin",
+        "canonical": "#f3f5f7",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#252728",
+          "#444547",
+          "#646668",
+          "#87898b",
+          "#acaeb0",
+          "#d3d4d6",
+          "#edeef0"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Beyaz Yüzey",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#272625",
+          "#464543",
+          "#676664",
+          "#8a8987",
+          "#afaeac",
+          "#d5d4d2",
+          "#efeeed"
+        ]
+      },
+      "surface-sunken": {
+        "role": "neutral",
+        "displayName": "Çökük Yüzey",
+        "canonical": "#f7f9fa",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#252727",
+          "#434546",
+          "#646668",
+          "#878a8b",
+          "#acaeaf",
+          "#d2d4d5",
+          "#edefef"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "İnce Çizgi",
+        "canonical": "#dfe4ea",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#24272a",
+          "#424549",
+          "#62666b",
+          "#858a8e",
+          "#abaeb3",
+          "#d1d4d8",
+          "#eceff2"
+        ]
+      },
+      "border-strong": {
+        "role": "neutral",
+        "displayName": "Belirgin Çizgi",
+        "canonical": "#c3cbd6",
+        "tonalRamp": [
+          "#090b0f",
+          "#23272c",
+          "#40454d",
+          "#606770",
+          "#838a93",
+          "#a8aeb7",
+          "#d0d5dc",
+          "#eaeff5"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Lacivert Mürekkep",
+        "canonical": "#14213d",
+        "tonalRamp": [
+          "#050b18",
+          "#1d2639",
+          "#39455e",
+          "#566685",
+          "#7a89a9",
+          "#a0aeca",
+          "#c9d5ec",
+          "#e7efff"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Soluk Mürekkep",
+        "canonical": "#56617a",
+        "tonalRamp": [
+          "#070b15",
+          "#202635",
+          "#3c4558",
+          "#5b667e",
+          "#7e89a1",
+          "#a4aec3",
+          "#ccd4e6",
+          "#e7effe"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Teal",
+        "canonical": "#0f766e",
+        "tonalRamp": [
+          "#000f0d",
+          "#002e2a",
+          "#05504b",
+          "#1a756d",
+          "#4b9990",
+          "#7dbcb4",
+          "#ade0da",
+          "#cdf9f3"
+        ]
+      },
+      "accent-hover": {
+        "role": "primary",
+        "displayName": "Koyu Teal",
+        "canonical": "#0c5f59",
+        "tonalRamp": [
+          "#000f0d",
+          "#012e2a",
+          "#154f4a",
+          "#2e736d",
+          "#579690",
+          "#85bab4",
+          "#b3ded9",
+          "#d3f7f3"
+        ]
+      },
+      "accent-pressed": {
+        "role": "primary",
+        "displayName": "Koyu Teal (basılı)",
+        "canonical": "#094b46",
+        "tonalRamp": [
+          "#000f0d",
+          "#082d2a",
+          "#214e49",
+          "#3b716c",
+          "#61948f",
+          "#8db8b3",
+          "#b9ddd8",
+          "#d7f6f2"
+        ]
+      },
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "Yumuşak Teal",
+        "canonical": "#e2f2ef",
+        "tonalRamp": [
+          "#070c0b",
+          "#202827",
+          "#3d4846",
+          "#5c6967",
+          "#7f8c8a",
+          "#a5b1af",
+          "#cdd7d5",
+          "#e8f1ef"
+        ]
+      },
+      "accent-ring": {
+        "role": "primary",
+        "displayName": "Teal Halka",
+        "canonical": "#bfe3dc",
+        "tonalRamp": [
+          "#020e0c",
+          "#172b27",
+          "#324b46",
+          "#4e6d68",
+          "#72908b",
+          "#9ab4af",
+          "#c4dad5",
+          "#e0f3ef"
+        ]
+      },
+      "accent-ink": {
+        "role": "primary",
+        "displayName": "Teal Üstü Yazı",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#272625",
+          "#464543",
+          "#676664",
+          "#8a8987",
+          "#afaeac",
+          "#d5d4d2",
+          "#efeeed"
+        ]
+      },
+      "ok": {
+        "role": "status",
+        "displayName": "Tamam",
+        "canonical": "#0a7d55",
+        "tonalRamp": [
+          "#000f07",
+          "#012f1d",
+          "#085237",
+          "#117953",
+          "#489c76",
+          "#7bbf9d",
+          "#abe3c6",
+          "#ccfce2"
+        ]
+      },
+      "ok-soft": {
+        "role": "status",
+        "displayName": "Tamam (yumuşak)",
+        "canonical": "#e3f5ec",
+        "tonalRamp": [
+          "#070d0a",
+          "#202924",
+          "#3c4842",
+          "#5b6a63",
+          "#7e8d86",
+          "#a5b2ab",
+          "#ccd7d2",
+          "#e8f1ec"
+        ]
+      },
+      "ok-border": {
+        "role": "status",
+        "displayName": "Tamam (kenar)",
+        "canonical": "#a9d8c3",
+        "tonalRamp": [
+          "#000f08",
+          "#122c22",
+          "#2b4d3f",
+          "#47705f",
+          "#6b9482",
+          "#95b7a8",
+          "#bfdccf",
+          "#ddf5ea"
+        ]
+      },
+      "warn": {
+        "role": "status",
+        "displayName": "Uyarı",
+        "canonical": "#8a5a00",
+        "tonalRamp": [
+          "#130900",
+          "#372101",
+          "#5e3d07",
+          "#895b0f",
+          "#ad7f41",
+          "#cea673",
+          "#f0cea4",
+          "#feebd3"
+        ]
+      },
+      "warn-soft": {
+        "role": "status",
+        "displayName": "Uyarı (yumuşak)",
+        "canonical": "#fdf1d3",
+        "tonalRamp": [
+          "#0f0b03",
+          "#2c2617",
+          "#4c4430",
+          "#6f654c",
+          "#928870",
+          "#b6ad98",
+          "#dbd4c2",
+          "#f4eede"
+        ]
+      },
+      "warn-border": {
+        "role": "status",
+        "displayName": "Uyarı (kenar)",
+        "canonical": "#e6cf94",
+        "tonalRamp": [
+          "#100a00",
+          "#312501",
+          "#534316",
+          "#78642e",
+          "#9b8755",
+          "#bdad82",
+          "#e1d3b0",
+          "#faeecf"
+        ]
+      },
+      "danger": {
+        "role": "status",
+        "displayName": "Tehlike",
+        "canonical": "#b42318",
+        "tonalRamp": [
+          "#1f0000",
+          "#4f0100",
+          "#821109",
+          "#b42d21",
+          "#db5a4a",
+          "#f98a79",
+          "#fec4bb",
+          "#fee9e5"
+        ]
+      },
+      "danger-hover": {
+        "role": "status",
+        "displayName": "Tehlike (hover)",
+        "canonical": "#932017",
+        "tonalRamp": [
+          "#1f0000",
+          "#4d0603",
+          "#7a2219",
+          "#a93d31",
+          "#cf6556",
+          "#ee9183",
+          "#ffc4ba",
+          "#ffe9e5"
+        ]
+      },
+      "danger-soft": {
+        "role": "status",
+        "displayName": "Tehlike (yumuşak)",
+        "canonical": "#fdecea",
+        "tonalRamp": [
+          "#0f0a09",
+          "#2c2423",
+          "#4d4241",
+          "#706261",
+          "#938584",
+          "#b7aba9",
+          "#dcd1d0",
+          "#f5eceb"
+        ]
+      },
+      "danger-border": {
+        "role": "status",
+        "displayName": "Tehlike (kenar)",
+        "canonical": "#e7b5af",
+        "tonalRamp": [
+          "#160605",
+          "#381f1c",
+          "#5c3b37",
+          "#845a55",
+          "#a77d78",
+          "#c9a49f",
+          "#ecccc8",
+          "#fee9e6"
+        ]
+      },
+      "idle": {
+        "role": "neutral",
+        "displayName": "Bekleyen Gri",
+        "canonical": "#aab3c2",
+        "tonalRamp": [
+          "#080b11",
+          "#22272e",
+          "#3f4550",
+          "#5f6773",
+          "#828a97",
+          "#a7aeba",
+          "#cfd5de",
+          "#eaeff7"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "h1; sayfa başlığı."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "h2, katalogdaki araç adı, dialog başlığı."
+      },
+      "subtitle": {
+        "displayName": "Subtitle",
+        "purpose": "h3, bölüm ve panel başlıkları."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Gövde metni, alan içi metin, açıklamalar."
+      },
+      "body-sm": {
+        "displayName": "Body-sm",
+        "purpose": "Not, durum, tablo hücresi, yardımcı satırlar."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Buton, sekme, toast."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Alan etiketi, ipucu, hata metni, tablo başlığı, küçük buton."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Rozet."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Kod, kod alanları, çıktı kutuları."
+      },
+      "mono-sm": {
+        "displayName": "Mono-sm",
+        "purpose": "Tuş ipucu, HTTP metot etiketi, satır numarası."
+      }
+    },
+    "shadows": [
+      {
+        "name": "overlay",
+        "value": "0 12px 32px -8px rgba(0, 0, 0, 0.2), 0 2px 6px rgba(0, 0, 0, 0.07)",
+        "purpose": "Yalnızca sayfanın üstüne çıkan katmanlar; bugün tek kullanıcısı dialog (--overlay-shadow)."
+      },
+      {
+        "name": "focus-ring",
+        "value": "0 0 0 3px #bfe3dc",
+        "purpose": "Odaktaki alanın halkası; bulanıksız, gölge değil."
+      },
+      {
+        "name": "seg-ring",
+        "value": "0 0 0 1px #c3cbd6",
+        "purpose": ".seg içindeki seçili seçeneğin çerçevesi; bulanıksız."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Bütün geçişlerin eğrisi (--ease)."
+      },
+      {
+        "name": "duration-state",
+        "value": "150ms",
+        "purpose": "Hover, odak ve seçimde renk ve kenar geçişi."
+      },
+      {
+        "name": "duration-enter",
+        "value": "180ms",
+        "purpose": "Toast ve Retro Board kart girişi (opaklık + kısa kayma)."
+      },
+      {
+        "name": "hub-pulse",
+        "value": "1s ease-in-out infinite",
+        "purpose": ".status--busy noktasının nabzı; tek sürekli hareket."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation: none; transition: none",
+        "purpose": "prefers-reduced-motion: reduce altında bütün hareket kapanır."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "shared",
+        "value": "720px"
+      },
+      {
+        "name": "tool-two-column",
+        "value": "800px"
+      },
+      {
+        "name": "plugin-two-column",
+        "value": "900px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Üst bar",
+      "kind": "nav",
+      "refersTo": "hub-bar",
+      "description": "Her plugin sayfasının ilk öğesi: kataloğa dönüş, aracın ikon karosu ve adı, sağda sayfanın aksiyonları.",
+      "html": "<header class=\"ds-hub-bar\"><a class=\"ds-hub-home\" href=\"#\"><span class=\"ds-hub-mark\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 3v6M12 15v6M3 12h6M15 12h6\"/></svg></span><span>POC Hub</span></a><span class=\"ds-hub-sep\">/</span><span class=\"ds-hub-title\"><span class=\"ds-icon-tile-sm\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 4c-2 0-3 1-3 3v2c0 1.2-.8 2-2 2 1.2 0 2 .8 2 2v2c0 2 1 3 3 3M16 4c2 0 3 1 3 3v2c0 1.2.8 2 2 2-1.2 0-2 .8-2 2v2c0 2-1 3-3 3\"/></svg></span>Dev Toolbox</span><span class=\"ds-hub-actions\"><button class=\"ds-btn\" type=\"button\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>Endpoint ekle</button></span></header>",
+      "css": ".ds-icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } .ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid var(--border-strong, #c3cbd6); border-radius: 10px; background: var(--surface, #ffffff); color: var(--ink, #14213d); font-family: var(--font, \"Geist\", system-ui, sans-serif); font-weight: 500; font-size: 14px; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1), color 150ms cubic-bezier(0.2, 0.8, 0.2, 1); } .ds-btn:hover { background: var(--bg, #f3f5f7); border-color: var(--muted, #56617a); } .ds-btn:active { background: var(--border, #dfe4ea); } .ds-btn:focus-visible { outline: 2px solid var(--accent, #0f766e); outline-offset: 2px; } .ds-hub-bar { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 24px; background: var(--surface, #ffffff); border-bottom: 1px solid var(--border, #dfe4ea); color: var(--ink, #14213d); font-family: var(--font, \"Geist\", system-ui, sans-serif); font-size: 15px; } .ds-hub-home { display: flex; align-items: center; gap: 8px; color: var(--muted, #56617a); text-decoration: none; font-weight: 500; padding: 4px 8px 4px 4px; border-radius: 10px; transition: background-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1), color 150ms cubic-bezier(0.2, 0.8, 0.2, 1); } .ds-hub-home:hover { background: var(--bg, #f3f5f7); color: var(--ink, #14213d); } .ds-hub-home:active { background: var(--border, #dfe4ea); } .ds-hub-home:focus-visible { outline: 2px solid var(--accent, #0f766e); outline-offset: 2px; } .ds-hub-mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--accent, #0f766e); color: #ffffff; } .ds-hub-sep { color: var(--border-strong, #c3cbd6); } .ds-hub-title { display: flex; align-items: center; gap: 8px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; } .ds-icon-tile-sm { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; background: var(--accent-soft, #e2f2ef); color: var(--accent, #0f766e); } .ds-hub-actions { margin-left: auto; display: flex; gap: 8px; }"
+    },
+    {
+      "name": "Birincil buton",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Sayfanın asıl işi; sayfada genellikle bir tane.",
+      "html": "<button class=\"ds-btn ds-btn-primary\" type=\"button\">Karşılaştır</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid var(--border-strong, #c3cbd6); border-radius: 10px; background: var(--surface, #ffffff); color: var(--ink, #14213d); font-family: var(--font, \"Geist\", system-ui, sans-serif); font-weight: 500; font-size: 14px; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1), color 150ms cubic-bezier(0.2, 0.8, 0.2, 1); } .ds-btn:hover { background: var(--bg, #f3f5f7); border-color: var(--muted, #56617a); } .ds-btn:active { background: var(--border, #dfe4ea); } .ds-btn:focus-visible { outline: 2px solid var(--accent, #0f766e); outline-offset: 2px; } .ds-btn-primary { background: var(--accent, #0f766e); border-color: var(--accent, #0f766e); color: #ffffff; } .ds-btn-primary:hover { background: var(--accent-hover, #0c5f59); border-color: var(--accent-hover, #0c5f59); } .ds-btn-primary:active { background: #094b46; }"
+    },
+    {
+      "name": "Varsayılan buton",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "İkincil aksiyonlar; beyaz zemin, belirgin çizgi.",
+      "html": "<button class=\"ds-btn\" type=\"button\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>Alan ekle</button>",
+      "css": ".ds-icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } .ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid var(--border-strong, #c3cbd6); border-radius: 10px; background: var(--surface, #ffffff); color: var(--ink, #14213d); font-family: var(--font, \"Geist\", system-ui, sans-serif); font-weight: 500; font-size: 14px; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1), color 150ms cubic-bezier(0.2, 0.8, 0.2, 1); } .ds-btn:hover { background: var(--bg, #f3f5f7); border-color: var(--muted, #56617a); } .ds-btn:active { background: var(--border, #dfe4ea); } .ds-btn:focus-visible { outline: 2px solid var(--accent, #0f766e); outline-offset: 2px; } "
+    },
+    {
+      "name": "Hayalet buton",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Bar bağlantıları ve sessiz aksiyonlar; kenarsız.",
+      "html": "<button class=\"ds-btn ds-btn-ghost\" type=\"button\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>Araç ekle</button>",
+      "css": ".ds-icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } .ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid var(--border-strong, #c3cbd6); border-radius: 10px; background: var(--surface, #ffffff); color: var(--ink, #14213d); font-family: var(--font, \"Geist\", system-ui, sans-serif); font-weight: 500; font-size: 14px; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1), color 150ms cubic-bezier(0.2, 0.8, 0.2, 1); } .ds-btn:hover { background: var(--bg, #f3f5f7); border-color: var(--muted, #56617a); } .ds-btn:active { background: var(--border, #dfe4ea); } .ds-btn:focus-visible { outline: 2px solid var(--accent, #0f766e); outline-offset: 2px; } .ds-btn-ghost { border-color: transparent; background: transparent; color: var(--muted, #56617a); } .ds-btn-ghost:hover { background: var(--bg, #f3f5f7); border-color: transparent; color: var(--ink, #14213d); } .ds-btn-ghost:active { background: var(--border, #dfe4ea); }"
+    },
+    {
+      "name": "Tehlike butonu",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Silme ve geri alınamayan işlemler; dialog onayında aksiyon butonu.",
+      "html": "<button class=\"ds-btn ds-btn-danger\" type=\"button\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 7h16M10 11v6M14 11v6M6 7l1 12a1.5 1.5 0 0 0 1.5 1.4h7A1.5 1.5 0 0 0 17 19l1-12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2\"/></svg>Sil</button>",
+      "css": ".ds-icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } .ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid var(--border-strong, #c3cbd6); border-radius: 10px; background: var(--surface, #ffffff); color: var(--ink, #14213d); font-family: var(--font, \"Geist\", system-ui, sans-serif); font-weight: 500; font-size: 14px; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1), color 150ms cubic-bezier(0.2, 0.8, 0.2, 1); } .ds-btn:hover { background: var(--bg, #f3f5f7); border-color: var(--muted, #56617a); } .ds-btn:active { background: var(--border, #dfe4ea); } .ds-btn:focus-visible { outline: 2px solid var(--accent, #0f766e); outline-offset: 2px; } .ds-btn-danger { color: var(--danger, #b42318); border-color: #e7b5af; } .ds-btn-danger:hover { background: var(--danger-soft, #fdecea); border-color: var(--danger, #b42318); color: var(--danger-hover, #932017); } .ds-btn-danger:active { background: var(--danger-soft, #fdecea); }"
+    },
+    {
+      "name": "Alan",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Etiket üstte, alan altta; hata alanın hemen altında durur.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Yol</span><input class=\"ds-input\" type=\"text\" placeholder=\"users/42\"><span class=\"ds-field-hint\">Baştaki eğik çizgi otomatik eklenir.</span></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; max-width: 320px; font-family: var(--font, \"Geist\", system-ui, sans-serif); } .ds-field-label { font-size: 13px; font-weight: 500; color: var(--muted, #56617a); } .ds-field-hint { font-size: 13px; color: var(--muted, #56617a); } .ds-input { width: 100%; box-sizing: border-box; height: 36px; padding: 0 12px; border: 1px solid var(--border-strong, #c3cbd6); border-radius: 10px; background: var(--surface, #ffffff); color: var(--ink, #14213d); font: inherit; font-size: 15px; transition: border-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 150ms cubic-bezier(0.2, 0.8, 0.2, 1); } .ds-input::placeholder { color: var(--muted, #56617a); opacity: 1; } .ds-input:hover { border-color: var(--muted, #56617a); } .ds-input:focus, .ds-input:focus-visible { outline: none; border-color: var(--accent, #0f766e); box-shadow: 0 0 0 3px #bfe3dc; } .ds-input:active { border-color: var(--accent, #0f766e); }"
+    },
+    {
+      "name": "Araç kartı",
+      "kind": "card",
+      "refersTo": "tool-card",
+      "description": "Katalogdaki araç: ikon karosu, ad, açıklama, \"Aç\", durum ve sayı tuşu.",
+      "html": "<article class=\"ds-tool\"><div class=\"ds-tool-top\"><span class=\"ds-icon-tile\"><svg class=\"ds-icon ds-icon-md\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 4c-2 0-3 1-3 3v2c0 1.2-.8 2-2 2 1.2 0 2 .8 2 2v2c0 2 1 3 3 3M16 4c2 0 3 1 3 3v2c0 1.2.8 2 2 2-1.2 0-2 .8-2 2v2c0 2-1 3-3 3\"/></svg></span><h3 class=\"ds-tool-name\">Dev Toolbox</h3></div><p class=\"ds-tool-desc\">JSON ve XML biçimlendirme, Base64/URL, JWT çözme, SHA-256, UUID, zaman damgası.</p><div class=\"ds-tool-foot\"><button class=\"ds-btn ds-btn-primary\" type=\"button\">Aç</button><span class=\"ds-status\">Tarayıcıda</span><kbd class=\"ds-kbd\">1</kbd></div></article>",
+      "css": ".ds-icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } .ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid var(--border-strong, #c3cbd6); border-radius: 10px; background: var(--surface, #ffffff); color: var(--ink, #14213d); font-family: var(--font, \"Geist\", system-ui, sans-serif); font-weight: 500; font-size: 14px; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1), color 150ms cubic-bezier(0.2, 0.8, 0.2, 1); } .ds-btn:hover { background: var(--bg, #f3f5f7); border-color: var(--muted, #56617a); } .ds-btn:active { background: var(--border, #dfe4ea); } .ds-btn:focus-visible { outline: 2px solid var(--accent, #0f766e); outline-offset: 2px; } .ds-btn-primary { background: var(--accent, #0f766e); border-color: var(--accent, #0f766e); color: #ffffff; } .ds-btn-primary:hover { background: var(--accent-hover, #0c5f59); border-color: var(--accent-hover, #0c5f59); } .ds-btn-primary:active { background: #094b46; } .ds-icon-md { width: 20px; height: 20px; } .ds-tool { display: flex; flex-direction: column; gap: 10px; max-width: 360px; padding: 18px; background: var(--surface, #ffffff); border: 1px solid var(--border, #dfe4ea); border-radius: 14px; color: var(--ink, #14213d); font-family: var(--font, \"Geist\", system-ui, sans-serif); font-size: 15px; line-height: 1.5; transition: border-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1); } .ds-tool:hover, .ds-tool:focus-within { border-color: var(--border-strong, #c3cbd6); } .ds-tool-top { display: flex; align-items: center; gap: 12px; } .ds-tool-name { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; } .ds-tool-desc { margin: 0; color: var(--muted, #56617a); } .ds-icon-tile { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--accent-soft, #e2f2ef); color: var(--accent, #0f766e); } .ds-tool-foot { display: flex; align-items: center; gap: 12px; } .ds-status { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; color: var(--ink, #14213d); } .ds-status::before { content: \"\"; width: 8px; height: 8px; border-radius: 50%; background: var(--ok, #0a7d55); } .ds-kbd { margin-left: auto; display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border: 1px solid var(--border-strong, #c3cbd6); border-radius: 6px; background: var(--surface, #ffffff); color: var(--muted, #56617a); font-family: var(--mono, \"Geist Mono\", ui-monospace, monospace); font-size: 12px; font-weight: 500; line-height: 1; }"
+    },
+    {
+      "name": "Rozet ve durum",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "Rozet sayı ve etiket taşır; durum noktası her zaman bir sözcükle gelir.",
+      "html": "<div class=\"ds-badges\"><span class=\"ds-badge\">3</span><span class=\"ds-badge ds-badge-accent\">GIF hazır</span><span class=\"ds-badge ds-badge-ok\">eklendi</span><span class=\"ds-badge ds-badge-warn\">değişti</span><span class=\"ds-badge ds-badge-danger\">silindi</span><span class=\"ds-status ds-status-on\">Çalışıyor</span><span class=\"ds-status\">Uykuda</span><span class=\"ds-status ds-status-bad\">Çöktü</span></div>",
+      "css": ".ds-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-family: var(--font, \"Geist\", system-ui, sans-serif); } .ds-badge { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--bg, #f3f5f7); border: 1px solid var(--border, #dfe4ea); color: var(--muted, #56617a); font-size: 12px; font-weight: 500; white-space: nowrap; } .ds-badge-accent { background: var(--accent-soft, #e2f2ef); border-color: transparent; color: var(--accent, #0f766e); } .ds-badge-ok { background: var(--ok-soft, #e3f5ec); border-color: transparent; color: var(--ok, #0a7d55); } .ds-badge-warn { background: var(--warn-soft, #fdf1d3); border-color: transparent; color: var(--warn, #8a5a00); } .ds-badge-danger { background: var(--danger-soft, #fdecea); border-color: transparent; color: var(--danger, #b42318); } .ds-status { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; color: var(--muted, #56617a); white-space: nowrap; } .ds-status::before { content: \"\"; width: 8px; height: 8px; border-radius: 50%; background: var(--idle, #aab3c2); } .ds-status-on { color: var(--ink, #14213d); } .ds-status-on::before { background: var(--ok, #0a7d55); } .ds-status-bad { color: var(--danger, #b42318); } .ds-status-bad::before { background: var(--danger, #b42318); }"
+    },
+    {
+      "name": "Onay dialogu",
+      "kind": "custom",
+      "refersTo": "dialog",
+      "description": "Geri alınamayan işlemler tarayıcının confirm() kutusu yerine bununla onaylanır; overlay gölgesinin tek kullanıcısı.",
+      "html": "<div class=\"ds-dialog\" role=\"alertdialog\" aria-label=\"Endpoint silinsin mi?\"><div class=\"ds-dialog-head\">Endpoint silinsin mi?</div><div class=\"ds-dialog-body\">GET /users/42 silinecek. Bu işlem geri alınamaz.</div><div class=\"ds-dialog-foot\"><button class=\"ds-btn\" type=\"button\">Vazgeç</button><button class=\"ds-btn ds-btn-danger\" type=\"button\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 7h16M10 11v6M14 11v6M6 7l1 12a1.5 1.5 0 0 0 1.5 1.4h7A1.5 1.5 0 0 0 17 19l1-12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2\"/></svg>Sil</button></div></div>",
+      "css": ".ds-icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } .ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid var(--border-strong, #c3cbd6); border-radius: 10px; background: var(--surface, #ffffff); color: var(--ink, #14213d); font-family: var(--font, \"Geist\", system-ui, sans-serif); font-weight: 500; font-size: 14px; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1), color 150ms cubic-bezier(0.2, 0.8, 0.2, 1); } .ds-btn:hover { background: var(--bg, #f3f5f7); border-color: var(--muted, #56617a); } .ds-btn:active { background: var(--border, #dfe4ea); } .ds-btn:focus-visible { outline: 2px solid var(--accent, #0f766e); outline-offset: 2px; } .ds-btn-danger { color: var(--danger, #b42318); border-color: #e7b5af; } .ds-btn-danger:hover { background: var(--danger-soft, #fdecea); border-color: var(--danger, #b42318); color: var(--danger-hover, #932017); } .ds-btn-danger:active { background: var(--danger-soft, #fdecea); } .ds-dialog { width: min(440px, 100%); border: 1px solid var(--border, #dfe4ea); border-radius: 14px; background: var(--surface, #ffffff); color: var(--ink, #14213d); box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.2), 0 2px 6px rgba(0, 0, 0, 0.07); font-family: var(--font, \"Geist\", system-ui, sans-serif); font-size: 15px; line-height: 1.5; } .ds-dialog-head { padding: 16px 20px; border-bottom: 1px solid var(--border, #dfe4ea); font-size: 17px; font-weight: 600; letter-spacing: -0.01em; } .ds-dialog-body { padding: 20px; color: var(--muted, #56617a); } .ds-dialog-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border, #dfe4ea); }"
+    },
+    {
+      "name": "Not, kod kutusu ve toast",
+      "kind": "custom",
+      "refersTo": "note",
+      "description": "Not kalıcı bilgiyi yerinde verir, kod kutusu çıktıyı gösterir, toast tek satırlık geçici onaydır.",
+      "html": "<div class=\"ds-feedback\"><p class=\"ds-note\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 11v5M12 8v.1\"/></svg><span>Bu, hub'ın GitHub Pages'teki statik kopyası.</span></p><pre class=\"ds-code\">{ \"id\": 42, \"ad\": \"Ayşe\" }</pre><div class=\"ds-toast\">Link kopyalandı</div></div>",
+      "css": ".ds-icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } .ds-feedback { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; font-family: var(--font, \"Geist\", system-ui, sans-serif); } .ds-note { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-sunken, #f7f9fa); border: 1px solid var(--border, #dfe4ea); font-size: 14px; line-height: 1.5; color: var(--muted, #56617a); } .ds-note .ds-icon { margin-top: 3px; } .ds-code { align-self: stretch; margin: 0; padding: 12px 14px; background: var(--surface-sunken, #f7f9fa); border: 1px solid var(--border, #dfe4ea); border-radius: 10px; color: var(--ink, #14213d); font-family: var(--mono, \"Geist Mono\", ui-monospace, monospace); font-size: 13px; line-height: 1.6; white-space: pre-wrap; } .ds-toast { padding: 10px 16px; border-radius: 10px; background: var(--ink, #14213d); color: #ffffff; font-size: 14px; font-weight: 500; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Toplanmış",
+    "overview": "Ad, sahibin seçtiği taslağın adıdır: eski hub'ın kart kataloğu duruyor, yalnızca toplandı. Serin gri bir zemin, üstünde ince çizgiyle çevrili beyaz yüzeyler, lacivert yazı ve tek bir teal. Teal yalnızca üç şeyi işaretler: yapılabilecek işi, seçili olanı ve aracın kendi ikonunu. Geri kalan her şey gri ve beyazdır; sayfada göze çarpan şey aracın adı ve ne yaptığını söyleyen cümledir.\n\nHub bir bina, her plugin onun bir odasıdır. Odaya girildiğinde aynı 56px üst bar, aynı yazı, aynı buton ve aynı alanlar karşılar; plugin kendi rengini ya da fontunu getirmez. Araçlar gün içinde bir iki dakikalığına, editörün ve terminalin yanında açılır; bu yüzden yüzey yer ve zaman harcayan süs taşımaz: gradyan yok, duran yüzeyde gölge yok, emoji ikon yok. Kategori alışkanlıkları olan emoji kutucukları, gradyan geçişleri ve her plugin için ayrı renk şeması bilerek reddedildi; sistem oyuncak gibi de, sıradan bir kurumsal yönetim paneli gibi de görünmemelidir.\n\nSistemin tek kaynağı `public/assets/hub.css` dosyasıdır; ikonlar `public/assets/icons.svg`, fontlar `public/assets/fonts/` içindedir ve hepsi pakete gömülüdür. Kurumsal ağda dış sunucular kapalı olabildiği için hiçbir sayfa dışarıdan font, betik ya da görsel çağırmaz. Bütün yollar görelidir (`../../assets/hub.css`); aynı dosyalar hub'da `/apps/<id>/`, GitHub Pages'te `/hub/apps/<id>/` altında değişmeden çalışır.",
+    "keyCharacteristics": [
+      "Serin gri zemin, beyaz yüzey, 1px ince çizgi; derinlik ton farkıyla kurulur, gölgeyle değil.",
+      "Tek aksiyon rengi: teal. Durum renkleri yalnızca anlam taşıdıkları yerde görünür.",
+      "Her şey Geist, kod ve sayılar Geist Mono; ikisi de pakete gömülü.",
+      "Emoji yerine çizilmiş, tek çizgili ikon seti; aracın ikonu yumuşak teal bir karonun içinde durur.",
+      "Her plugin sayfası aynı `.hub-bar` ile başlar.",
+      "Yollar göreli, dış sunucu yok."
+    ],
+    "rules": [
+      {
+        "name": "The Tek Teal Rule",
+        "body": "Sayfada aksiyonu, seçimi ve aracın işaretini gösteren tek renk tealdir. İkinci bir vurgu rengi eklenmez; bir şeyin öne çıkması gerekiyorsa teal olur ya da öne çıkmaz.",
+        "section": "colors"
+      },
+      {
+        "name": "The Anlam Rule",
+        "body": "Yeşil, sarı ve kırmızı yalnızca durum bildirir: çalışıyor, bekliyor, bozuldu, silinecek. Süs, kategori ya da marka rengi olarak kullanılmaz. Sınama: rengi griye çevirince bilgi kaybolmuyorsa o renk orada olmamalı.",
+        "section": "colors"
+      },
+      {
+        "name": "The Misafir Rule",
+        "body": "Plugin kendi rengini ve fontunu getirmez. Kendi `<style>` bloğunda yalnızca yerleşim yazar; renk, köşe, boşluk ve yazı `hub.css` tokenlarından gelir. Bir kütüphane CSS değişkeni okuyamıyorsa (Retro Board'daki Naive UI gibi) token değerlerinin aynısı elle verilir.",
+        "section": "colors"
+      },
+      {
+        "name": "The Mono Rule",
+        "body": "Geist Mono yalnızca makinenin okuduğu ya da ürettiği şeyler içindir: kod, tuş, yol, kimlik, zaman, sayı. Başlık ya da etiket süslemek için kullanılmaz.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tek Gölge Rule",
+        "body": "Gölge yalnızca sayfanın üstünde yüzen katmana aittir ve tek bir tanımı vardır (`--overlay-shadow`). Kart, bar, buton, toast ve hover durumları gölge almaz.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do her plugin sayfasını `.hub-bar` ile başlat: solda kataloğa dönüş, yanında aracın ikon karosu ve adı, sağda sayfanın aksiyonları. Tam genişlik isteyen araçta `.hub-bar--wide` kullan.",
+      "Do rengi, köşeyi, boşluğu ve yazıyı `public/assets/hub.css` tokenlarından al; plugin'in kendi `<style>` bloğunda yalnızca yerleşim yaz.",
+      "Do bütün yolları göreli yaz (`../../assets/hub.css`, `../../assets/icons.svg#ad`); aynı dosya `/apps/<id>/` ve `/hub/apps/<id>/` altında çalışmalı.",
+      "Do ikonları `public/assets/icons.svg` setinden kullan; yeni ikon gerekiyorsa 24'lük viewBox'a, dolgusuz tek çizgiyle çizip sete ekle.",
+      "Do sayfanın asıl işini tek bir `.btn--primary` ile göster; diğer aksiyonlar varsayılan ya da hayalet buton olsun.",
+      "Do geri alınamayan işlemi dialogla onaylat; onay butonu `.btn--danger` olsun ve işi adıyla söylesin.",
+      "Do geçici onayı `.toast` ile ver; hatayı ilgili alanın ya da aksiyonun yanında tut (`.field__error`, `.note--bad`, `.code--bad`).",
+      "Do durum rengini her zaman bir sözcükle birlikte kullan (\"Çalışıyor\", \"Çöktü\"); renk tek başına bilgi taşımasın.",
+      "Do kodu, yolu, tuşu, zamanı ve hizalanan sayıyı Geist Mono ile yaz.",
+      "Do her etkileşimli öğede görünür odak halkası bırak (2px `accent`, 2px boşluk) ve `prefers-reduced-motion` ayarına uy."
+    ],
+    "donts": [
+      "Don't plugin'e kendi rengini ya da fontunu getirme; ikinci bir vurgu rengi tanımlama.",
+      "Don't arayüzün ikonu olarak emoji kullanma.",
+      "Don't gradyan kullanma: zeminde, butonda, yazıda ya da kenarda.",
+      "Don't duran yüzeye gölge verme; hover'da kartı kaldırma. Gölge yalnızca `--overlay-shadow` ile dialoga aittir.",
+      "Don't yeşili, sarıyı ya da kırmızıyı süs ya da kategori rengi olarak kullanma.",
+      "Don't tarayıcının `confirm()` ya da `alert()` kutusunu çağırma.",
+      "Don't dış sunucudan font, betik, stil ya da görsel yükleme.",
+      "Don't `/assets/hub.css` gibi kökten başlayan yol yazma.",
+      "Don't `hub.css` içine DESIGN.md'ye bakmadan yeni token ekleme; önce var olan ölçeğin yetip yetmediğine bak.",
+      "Don't hub'ı oyuncak gibi ya da sıradan bir kurumsal yönetim paneli gibi gösterecek süs ekleme; yer ve hız harcayan hiçbir şey sayfaya girmez."
+    ]
+  }
+}
