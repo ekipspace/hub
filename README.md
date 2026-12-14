@@ -276,8 +276,10 @@ kimliği bilen çağırabilir. Gerçek ya da gizli veri mock body'sine konmamal�
   her gece silinir (`pg_cron`, migration içinde).
 - **File Drop:** dosyalar 7 gün sonra silinir. Storage nesneleri SQL'den silinemediği için temizlik
   cron'da değil `files` fonksiyonundadır: her yüklemede süresi dolanlardan küçük bir parti silinir.
-- 1 GB Storage, dosya başına 50 MB (File Drop). Etkin dosyaların toplamı 900 MB'ı geçerse yeni
-  yükleme reddedilir.
+  3 saatte yüklenmeyen paylaşımlar ve satırı olmayan nesneler de aynı temizlikte gider.
+- 1 GB Storage, dosya başına 50 MB (File Drop). Bucket 900 MB'ı geçemez: yüklenmiş dosyalar
+  gerçek boyutlarıyla, henüz yüklenmemiş paylaşımlar 50 MB sayılır; sınıra gelince yeni yükleme
+  reddedilir.
 - 500 MB veritabanı, 200 eşzamanlı Realtime bağlantısı, ayda 2 milyon Realtime mesajı, ayda
   500.000 Edge Function çağrısı. Gamehub'da her oyuncu ve her TV ekranı bir Realtime
   bağlantısıdır; oyun trafiği mesaj kotasından düşer.
@@ -295,7 +297,17 @@ altını paketleyebildiği için orada bir kopya durur; motoru değiştirince
 
 ### Lokal deneme
 
-Docker gerekir.
+Docker gerekir. Mac'te Docker Desktop yerine [Colima](https://github.com/abiosoft/colima) yeterli
+(arayüz ve lisans gerektirmez). Bir kez kurulur; bilgisayar yeniden açılınca yalnızca
+`colima start` gerekir:
+
+```bash
+brew install colima docker
+colima start --cpu 4 --memory 6 --disk 60 --vm-type vz --mount-type virtiofs
+```
+
+Supabase CLI ayrıca kurulmaz: `npx supabase@3.6.0` CI'daki sürümün aynısını indirir. İlk `start`
+Supabase imajlarını çeker (birkaç GB, birkaç dakika).
 
 ```bash
 npx supabase@3.6.0 start      # lokal yığın; migration'lar uygulanır, adres ve anahtarı yazar
@@ -303,8 +315,17 @@ export SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_PUBLISHABLE_KEY=<yazdığı 
 npm run build:plugins         # Gamehub bu ayarla derlenir (ayar değiştiyse yeniden)
 npm run build:pages
 npm run preview:pages         # http://localhost:4173/hub/
+node scripts/e2e-file-drop.js # File Drop'un Supabase tarafı: yükleme, parola, kilit, erişim, kota, temizlik
 npx supabase@3.6.0 db reset   # şemayı migration'lardan baştan kur
+npx supabase@3.6.0 stop       # yığını durdur (veri kalır); Docker'ı da kapatmak için: colima stop
 ```
+
+- File Drop'u tarayıcıda denemek için `http://localhost:4173/hub/apps/file-drop/`. Dosyalar lokal
+  yığının Storage'ına gider.
+- Edge Function kodunu (`supabase/functions/`) değiştirdiysen yeni kodu yüklemek için:
+  `docker restart supabase_edge_runtime_hub`.
+- CLI "Cannot connect to the Docker daemon" derse Colima kapalıdır (`colima start`). Açıkken de
+  bulamıyorsa: `export DOCKER_HOST=unix://$HOME/.colima/default/docker.sock`.
 
 ## Tasarım
 

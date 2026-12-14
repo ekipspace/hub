@@ -54,7 +54,9 @@ $$;
 
 -- Yeni paylaşım satırı (Edge Function çağırır). Parola bcrypt ile özetlenir.
 -- Sınırlar: ad 200 karakter, dosya 1 bayt - 50 MB, parola 4-128 karakter; free planın 1 GB
--- Storage'ını korumak için etkin dosyaların toplamı 900 MB'ı geçemez (54000 ile reddedilir).
+-- Storage'ını korumak için bucket 900 MB'ı geçemez (54000 ile reddedilir). Beyan edilen boyuta
+-- güvenilmez: yüklenmiş dosyalar Storage'daki gerçek boyutlarıyla, henüz yüklenmemiş paylaşımlar
+-- en kötü ihtimalle (50 MB) sayılır; böylece toplam hiçbir sırayla 900 MB'ı aşamaz.
 create function public.file_drop_create(p_name text, p_size bigint, p_mime text, p_password text)
 returns jsonb
 language plpgsql
@@ -64,6 +66,7 @@ as $$
 declare
   v_name text := left(nullif(btrim(regexp_replace(coalesce(p_name, ''), '[\x00-\x1f\x7f/\\]', '', 'g')), ''), 200);
   v_row  public.file_drops;
+  v_used bigint;
 begin
   if p_size is null or p_size <= 0 or p_size > 52428800 then
     raise exception 'size out of range' using errcode = '22023';
@@ -71,7 +74,14 @@ begin
   if p_password is null or char_length(p_password) < 4 or char_length(p_password) > 128 then
     raise exception 'password length' using errcode = '22023';
   end if;
-  if (select coalesce(sum(size), 0) from public.file_drops where expires_at > now()) + p_size > 943718400 then
+  select coalesce(sum((o.metadata->>'size')::bigint), 0) into v_used
+    from storage.objects o
+   where o.bucket_id = 'file-drop';
+  select v_used + 52428800 * count(*) into v_used
+    from public.file_drops d
+   where not exists (select 1 from storage.objects o
+                      where o.bucket_id = 'file-drop' and o.name = d.storage_path);
+  if v_used + 52428800 > 943718400 then
     raise exception 'storage full' using errcode = '54000';
   end if;
 
@@ -123,9 +133,12 @@ begin
 end;
 $$;
 
--- Süresi dolmuş paylaşımlar (Edge Function önce Storage nesnelerini API ile siler, sonra
--- file_drop_forget ile satırları). Storage tablosundan SQL ile silmeye izin verilmediği için
--- temizlik cron yerine Edge Function'dadır. 1 saatten eski ve hiç yüklenmemiş satırlar da gelir.
+-- Silinecekler (Edge Function önce Storage nesnelerini API ile siler, sonra file_drop_forget ile
+-- satırları). Storage tablosundan SQL ile silmeye izin verilmediği için temizlik cron yerine Edge
+-- Function'dadır. Üç tür gelir:
+--   - süresi dolmuş paylaşımlar
+--   - 3 saatte hiç yüklenmemiş paylaşımlar (imzalı yükleme adresi 2 saat geçerlidir)
+--   - satırı olmayan, 1 saatten eski nesneler (id null): satırı silindikten sonra yüklenmiş olabilir
 create function public.file_drop_expired(p_limit integer)
 returns jsonb
 language sql
@@ -133,17 +146,23 @@ stable
 security definer
 set search_path = ''
 as $$
-  select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'path', d.storage_path)), '[]'::jsonb)
+  select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'path', x.path)), '[]'::jsonb)
     from (
-      select d.id, d.storage_path
-        from public.file_drops d
-       where d.expires_at <= now()
-          or (d.created_at < now() - interval '1 hour'
-              and not exists (select 1 from storage.objects o
-                               where o.bucket_id = 'file-drop' and o.name = d.storage_path))
-       order by d.expires_at
-       limit least(greatest(coalesce(p_limit, 20), 1), 100)
-    ) d;
+      (select d.id, d.storage_path as path
+         from public.file_drops d
+        where d.expires_at <= now()
+           or (d.created_at < now() - interval '3 hours'
+               and not exists (select 1 from storage.objects o
+                                where o.bucket_id = 'file-drop' and o.name = d.storage_path))
+        order by d.expires_at)
+      union all
+      (select null::uuid, o.name
+         from storage.objects o
+        where o.bucket_id = 'file-drop'
+          and o.created_at < now() - interval '1 hour'
+          and not exists (select 1 from public.file_drops d where d.storage_path = o.name))
+      limit least(greatest(coalesce(p_limit, 20), 1), 100)
+    ) x;
 $$;
 
 create function public.file_drop_forget(p_ids uuid[])

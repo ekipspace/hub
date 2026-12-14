@@ -304,7 +304,7 @@
         const form = new FormData();
         form.append("cacheControl", "3600");
         form.append("", file);
-        await xhrSend("PUT", ticket.uploadUrl, { apikey: SB.key, Authorization: `Bearer ${SB.key}`, "x-upsert": "false" }, form, onProgress);
+        await xhrSend("PUT", `${SB.url}${ticket.uploadPath}`, { apikey: SB.key, Authorization: `Bearer ${SB.key}`, "x-upsert": "false" }, form, onProgress);
         return { id: ticket.id, name: ticket.name, size: file.size, expiresAt: ticket.expiresAt };
       }
       return xhrSend("POST", "api/files", {
@@ -315,11 +315,12 @@
     }
 
     /* Parola doğrulama → { url } (kısa ömürlü indirme adresi) */
-    function requestDownload(id, password) {
+    async function requestDownload(id, password) {
       if (SB) {
-        return call(`${SB.url}/functions/v1/files/${id}/download`, {
+        const res = await call(`${SB.url}/functions/v1/files/${id}/download`, {
           method: "POST", headers: sbHeaders(), body: JSON.stringify({ password }),
         });
+        return { url: `${SB.url}${res.path}`, name: res.name };
       }
       return call(`api/files/${id}/download`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }),

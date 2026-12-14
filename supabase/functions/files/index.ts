@@ -1,9 +1,12 @@
 /* File Drop'un Supabase tarafı. Node backend'indeki /api/files uçlarının karşılığı:
      POST /functions/v1/files/upload          { name, size, mime, password }
-          → satır açar, Storage'a imzalı yükleme adresi döner; tarayıcı dosyayı oraya doğrudan
+          → satır açar, Storage'a imzalı yükleme yolu döner; tarayıcı dosyayı oraya doğrudan
             gönderir (dosya bu fonksiyondan geçmez, gövde sınırına takılmaz)
      POST /functions/v1/files/<id>/download   { password }
-          → parolayı denetler (5 hatalı denemede 10 dk kilit), 60 sn'lik imzalı indirme adresi döner
+          → parolayı denetler (5 hatalı denemede 10 dk kilit), 60 sn'lik imzalı indirme yolu döner
+   İmzalı yollar "/storage/v1/..." biçiminde, adressiz döner; tarayıcı kendi bildiği Supabase
+   adresinin önüne ekler. Fonksiyonun gördüğü SUPABASE_URL lokal yığında iç ağ adresidir
+   (http://kong:8000) ve tarayıcıdan erişilemez.
    Dosyanın bilgisi (ad, boyut, bitiş) için tarayıcı doğrudan file_drop_info'yu çağırır.
 
    Dosyalar özel "file-drop" bucket'ındadır; bu fonksiyon gizli anahtarla (service role) çalışır.
@@ -67,7 +70,8 @@ const objectPath = (path: string) => path.split("/").map(encodeURIComponent).joi
 async function cleanup() {
   try {
     const expired = await rpc("file_drop_expired", { p_limit: 20 });
-    const list: { id: string; path: string }[] = expired.ok && Array.isArray(expired.data) ? expired.data : [];
+    // id null: satırı olmayan (sahipsiz) nesne; yalnızca Storage'dan silinir
+    const list: { id: string | null; path: string }[] = expired.ok && Array.isArray(expired.data) ? expired.data : [];
     if (!list.length) return;
     const del = await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}`, {
       method: "DELETE",
@@ -75,7 +79,8 @@ async function cleanup() {
       body: JSON.stringify({ prefixes: list.map((d) => d.path) }),
     });
     if (!del.ok) throw new Error(`storage delete ${del.status}`);
-    await rpc("file_drop_forget", { p_ids: list.map((d) => d.id) });
+    const ids = list.map((d) => d.id).filter(Boolean);
+    if (ids.length) await rpc("file_drop_forget", { p_ids: ids });
   } catch (e) {
     console.error("cleanup", e);
   }
@@ -118,7 +123,7 @@ async function upload(req: Request) {
     id: row.id,
     name: row.name,
     expiresAt: row.expiresAt,
-    uploadUrl: `${SUPABASE_URL}/storage/v1${sdata.url}`,
+    uploadPath: `/storage/v1${sdata.url}`,
   }, 200);
 }
 
@@ -154,8 +159,8 @@ async function download(req: Request, id: string) {
     return json(req, { error: "İndirme adresi alınamadı." }, 502);
   }
   // ?download=<ad>: Storage dosyayı "attachment" olarak, bu adla verir
-  const url = `${SUPABASE_URL}/storage/v1${sdata.signedURL}&download=${encodeURIComponent(r.name ?? "dosya")}`;
-  return json(req, { url, name: r.name }, 200);
+  const path = `/storage/v1${sdata.signedURL}&download=${encodeURIComponent(r.name ?? "dosya")}`;
+  return json(req, { path, name: r.name }, 200);
 }
 
 Deno.serve(async (req) => {
