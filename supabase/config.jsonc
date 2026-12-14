@@ -18,9 +18,11 @@
   },
   "realtime": { "enabled": true },
   // Hub hesap açmaz. Auth servisi yalnızca lokal yığının API anahtarlarını üretmesi için açık;
-  // kayıt kapalıdır. Dosya depolama ve e-posta kullanılmaz.
+  // kayıt kapalıdır. E-posta kullanılmaz.
   "auth": { "enabled": true, "enable_signup": false },
-  "storage": { "enabled": false },
+  // Dosya depolama yalnızca File Drop içindir: özel "file-drop" bucket'ı (migration'da), dosya
+  // başına en çok 50 MB.
+  "storage": { "enabled": true, "file_size_limit": "50MiB" },
   "studio": { "enabled": false },
   "local_smtp": { "enabled": false },
   "analytics": { "enabled": false },
@@ -34,6 +36,8 @@
     // ağ geçidindeki JWT doğrulaması kapalıdır.
     "gifs": { "verify_jwt": false },
     // Mock adresleri: başka sitelerdeki frontend'ler anahtarsız çağırır.
-    "mock": { "verify_jwt": false }
+    "mock": { "verify_jwt": false },
+    // File Drop: yayınlanabilir anahtarla çağrılır; parolayı fonksiyonun kendisi denetler.
+    "files": { "verify_jwt": false }
   }
 }

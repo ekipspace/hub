@@ -116,6 +116,24 @@
       "backend": {
         "enabled": false
       }
+    },
+    {
+      "id": "file-drop",
+      "name": "File Drop",
+      "description": "Dosya yükle, link ve parolayı paylaş; 7 gün sonra silinir.",
+      "icon": "file-drop",
+      "pages": "supabase-only",
+      "root": "plugins/file-drop",
+      "dist": "plugins/file-drop/public",
+      "backend": {
+        "enabled": true,
+        "command": "node",
+        "args": [
+          "server.js"
+        ],
+        "port": 4104,
+        "env": {}
+      }
     }
   ]
 }

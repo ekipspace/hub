@@ -27,6 +27,7 @@ hub/
     retro-board/   # Vue 3 (Vite build) + Node WS backend
     bruno-syncer/  # Python (FastAPI) backend, frontend'i backend servis eder
     mock-api/      # statik frontend (public/) + bağımlılıksız Node backend
+    file-drop/     # statik frontend (public/) + bağımlılıksız Node backend; dosyalar diskte
     text-diff/     # sadece statik frontend (dist/ commit'li)
     dev-toolbox/   # sadece statik frontend (dist/ commit'li)
     gamehub/       # Kıraathane; repoda yok, build sırasında kendi reposundan çekilir
@@ -42,7 +43,7 @@ hub/
     preview-pages.js   # dist/ çıktısını /hub/ altında lokal sunar
   supabase/
     migrations/     # veritabanı şeması ve fonksiyonları (SQL)
-    functions/      # Edge Function'lar (gifs, mock)
+    functions/      # Edge Function'lar (gifs, mock, files)
     config.jsonc    # Supabase CLI ayarı
   PRODUCT.md / DESIGN.md   # ürün ve tasarım kaydı (Impeccable)
   .claude/ .impeccable/    # Impeccable skill'i, ajanları ve ayarı
@@ -202,10 +203,12 @@ etkilenmez; kendi plugin backend'lerini kullanmaya devam eder.
 | --- | --- |
 | Retro Board | Odalar ve kartlar Postgres'te, canlı senkron Realtime Broadcast ile, katılımcılar Presence ile, GIF araması `gifs` Edge Function'ında |
 | Mock API | Endpoint tanımları Postgres'te, mock adresleri `mock` Edge Function'ında (`https://<ref>.supabase.co/functions/v1/mock/<id>/...`), veri üretici tarayıcıda |
+| File Drop | Dosyalar özel `file-drop` Storage bucket'ında, kayıtlar (ad, parola özeti, bitiş) Postgres'te; yükleme ve indirme adreslerini parolayı denetleyen `files` Edge Function'ı verir |
 | Gamehub | Yalnızca Realtime: masadaki cihazlar `room:<kod>` kanalında Broadcast ve Presence ile konuşur. Tablo, fonksiyon ya da migration yok; oyunun hakemi masayı açan kişinin tarayıcısı |
 
 Supabase ayarlı değilse ya da ağdan ulaşılamıyorsa Retro Board tek cihaz moduna düşer. Mock API
 ayarsız kopyada yer almaz (katalogda "Sunucu gerekir"); ulaşılamadığında yalnızca veri üretici çalışır.
+File Drop da ayarsız kopyada yer almaz.
 
 Gamehub'ın backend'i hiç yoktur, bu yüzden **tam hub'da da** cihazlar arası oyun için Supabase'e
 ihtiyaç duyar: ayar image derlenirken verilir ([Deployment](#deployment)). Ayarsız derlemede
@@ -253,6 +256,14 @@ ister ve sınırları uygular (Retro: kart 500 karakter, oda başına 500 kart, 
 body 20.000 karakter, gecikme en çok 10 sn, alan başına 100 endpoint). Yeni bir plugin Supabase
 kullanacaksa aynı düzeni izlesin: tablo kapalı, erişim fonksiyonla.
 
+File Drop'ta dosyalar özel bir bucket'tadır; tarayıcı bucket'a anahtarla erişemez. Linki
+bilen yalnızca adı, boyutu ve bitiş tarihini görür (`file_drop_info`). Dosyayı almak için parola
+gerekir: `files` Edge Function'ı parolayı denetler (bcrypt; 5 hatalı denemede 10 dakika kilit) ve
+60 saniyelik imzalı bir indirme adresi döner. Satır açma ve parola denetimi yalnızca gizli
+anahtarla (Edge Function) çağrılabilir; gizli anahtar tarayıcıya gitmez. İstenirse
+`FILE_DROP_ALLOWED_ORIGINS` secret'ı (virgülle ayrılmış kaynaklar) ile fonksiyon yalnızca Pages
+adresinden çağrılabilir hâle getirilir.
+
 Mock adresleri bilerek herkese açıktır (frontend'ler anahtarsız çağırır): adresteki 16 haneli
 kimliği bilen çağırabilir. Gerçek ya da gizli veri mock body'sine konmamalı.
 
@@ -263,6 +274,10 @@ kimliği bilen çağırabilir. Gerçek ya da gizli veri mock body'sine konmamal�
 - **Yedek yok.** Retro kartları kalıcı kayıt sayılmamalı; saklanacaksa PDF alın.
 - **Saklama süresi:** 30 gün dokunulmayan odalar ve 30 gündür ne çağrılan ne düzenlenen mock'lar
   her gece silinir (`pg_cron`, migration içinde).
+- **File Drop:** dosyalar 7 gün sonra silinir. Storage nesneleri SQL'den silinemediği için temizlik
+  cron'da değil `files` fonksiyonundadır: her yüklemede süresi dolanlardan küçük bir parti silinir.
+- 1 GB Storage, dosya başına 50 MB (File Drop). Etkin dosyaların toplamı 900 MB'ı geçerse yeni
+  yükleme reddedilir.
 - 500 MB veritabanı, 200 eşzamanlı Realtime bağlantısı, ayda 2 milyon Realtime mesajı, ayda
   500.000 Edge Function çağrısı. Gamehub'da her oyuncu ve her TV ekranı bir Realtime
   bağlantısıdır; oyun trafiği mesaj kotasından düşer.
@@ -334,6 +349,7 @@ Pages'e hub'ın **statik kopyası** gider: katalog ve tarayıcıda çalışan pl
 | Retro Board | Supabase ayarlıysa canlı; değilse tek cihaz modunda çalışır (pano tarayıcıda saklanır, canlı oda yok) |
 | Gamehub | Şu an kapalı, katalogda yok. Açıldığında: Supabase ayarlıysa cihazlar arası oynanır; değilse yalnızca aynı tarayıcının sekmeleri arasında |
 | Mock API | Supabase ayarlıysa çalışır; değilse katalogda "Sunucu gerekir" olarak görünür |
+| File Drop | Supabase ayarlıysa çalışır (dosyalar Supabase Storage'da); değilse katalogda "Sunucu gerekir" olarak görünür |
 | Bruno Syncer | Katalogda "Sunucu gerekir" olarak görünür, açılmaz |
 
 Tam sürüm (Jenkins → Kubernetes) bundan etkilenmez; ikisi ayrı yollardır.
@@ -388,6 +404,14 @@ gerekir (Jenkins agent'ı kurumsal ağdaysa proxy/mirror buna göre ayarlanmalı
 Jenkins'in ilk adımı (`node scripts/build-plugins.js --force`) agent'ın kendi Node'uyla
 çalışır; Gamehub açıldığında agent'ta **Node 22** ve GitHub erişimi gerekir. Yoksa adım ne
 gerektiğini söyleyerek durur. Gamehub kapalıyken (bugün) derlenmez ve bunlar gerekmez.
+
+**File Drop'un dosyaları** tam hub'da diskte durur (`FILE_DROP_DIR`, image'da `/data/file-drop`).
+`k8s/deployment.yaml` bu dizine 5Gi'lik bir `PersistentVolumeClaim` bağlar; böylece pod yeniden
+başlayınca dosyalar kaybolmaz. Disk `ReadWriteOnce` olduğu için Deployment tek replikada kalır ve
+`Recreate` stratejisiyle güncellenir (yeni pod, eskisi kapanınca açılır; kısa bir kesinti olur).
+Etkin dosyaların toplamı varsayılan 4 GB'ı (`FILE_DROP_MAX_TOTAL_BYTES`) geçerse yeni yükleme
+reddedilir. Lokalde `FILE_DROP_DIR` verilmezse dosyalar `plugins/file-drop/data/` altına yazılır
+(git'e girmez).
 
 **Gamehub'ın tam hub'da cihazlar arası çalışması için** Supabase ayarı image derlenirken
 verilir. İkisi de tarayıcıya giden, gizli olmayan değerlerdir ([Supabase](#supabase)):

@@ -5,7 +5,10 @@ metadata:
   labels:
     app: poc-hub
 spec:
+  # 1 kalmalı: File Drop dosyaları ReadWriteOnce bir diskte (aşağıdaki PVC) durur.
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: poc-hub
@@ -19,6 +22,13 @@ spec:
           image: IMAGE_PLACEHOLDER
           ports:
             - containerPort: 4100
+          env:
+            # File Drop'un yüklenen dosyaları: pod yeniden başlayınca kaybolmasın diye kalıcı diskte
+            - name: FILE_DROP_DIR
+              value: /data/file-drop
+          volumeMounts:
+            - name: file-drop
+              mountPath: /data/file-drop
           resources:
             requests:
               cpu: 100m
@@ -38,6 +48,23 @@ spec:
               port: 4100
             initialDelaySeconds: 3
             periodSeconds: 10
+      volumes:
+        - name: file-drop
+          persistentVolumeClaim:
+            claimName: poc-hub-file-drop
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: poc-hub-file-drop
+  labels:
+    app: poc-hub
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
 ---
 apiVersion: v1
 kind: Service

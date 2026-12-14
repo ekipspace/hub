@@ -375,7 +375,7 @@ Köşeler üç basamaklıdır ve boyutla büyür: küçük etiketler 6px (`code`
 
 Kenar her zaman 1px ve düzdür: kaplarda `border`, etkileşimli öğelerde `border-strong`. Kesikli çizgi iki anlam taşır ve başka yerde kullanılmaz: henüz dolmamış yer (`.empty`, boş kolon) ve bırakma hedefi (dosya sürüklerken). Renkli yan şerit, gradyan kenar ve çift çerçeve yoktur.
 
-İkonlar 24'lük viewBox üzerine tek çizgiyle çizilir: dolgu yok, `currentColor`, 1.6 kalınlık, yuvarlak uç ve birleşim. Üç boyutta kullanılır: 16px (buton ve bar içi), 20px (varsayılan), 22px. Sette 40 sembol vardır; her aracın kendi `id`'siyle bir ikonu bulunur.
+İkonlar 24'lük viewBox üzerine tek çizgiyle çizilir: dolgu yok, `currentColor`, 1.6 kalınlık, yuvarlak uç ve birleşim. Üç boyutta kullanılır: 16px (buton ve bar içi), 20px (varsayılan), 22px. Sette 42 sembol vardır; her aracın kendi `id`'siyle bir ikonu bulunur.
 
 ## Components
 

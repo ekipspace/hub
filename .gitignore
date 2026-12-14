@@ -5,6 +5,9 @@ node_modules
 # Dış kaynaklı pluginler: kodu kendi reposunda yaşar, build sırasında çekilir (plugins.json "source")
 /plugins/gamehub/
 
+# File Drop: yerelde yüklenen dosyalar (FILE_DROP_DIR verilmezse buraya yazılır)
+/plugins/file-drop/data/
+
 
 # env files
 .env

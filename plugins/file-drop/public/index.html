@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>File Drop · POC Hub</title>
+  <meta name="description" content="Dosya yükle, link ve parolayı paylaş; 7 gün sonra silinir.">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/hub.css">
+  <style>
+    /* File Drop'a özel yerleşim. Renk, köşe ve boşluklar hub.css tokenlarından gelir. */
+    .fd { max-width: 640px; margin: 0 auto; }
+    .intro { margin: 0 0 var(--s5); color: var(--muted); font-size: 14px; }
+    .fd .card { display: grid; gap: var(--s5); }
+    .fd .note .icon { margin-top: 3px; flex: none; }
+
+    /* bırakma alanı: kesikli çizgi = bırakma hedefi (DESIGN.md, Shapes) */
+    .drop {
+      display: grid; justify-items: center; gap: var(--s2); padding: var(--s7) var(--s5);
+      border: 1px dashed var(--border-strong); border-radius: var(--r-lg);
+      text-align: center; color: var(--muted); font-size: 14px; cursor: pointer;
+      transition: border-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .drop:hover { border-color: var(--muted); }
+    .drop.is-over { border-color: var(--accent); background: var(--accent-soft); }
+    .drop:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .drop strong { color: var(--ink); font-weight: 600; font-size: 15px; }
+    .drop .icon-tile { margin-bottom: var(--s1); }
+
+    /* seçilen dosya satırı */
+    .picked { display: flex; align-items: center; gap: var(--s3); padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-sunken); }
+    .picked__name { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+    .picked__size { color: var(--muted); font-size: 13px; white-space: nowrap; }
+    .picked .btn { margin: -4px -4px -4px 0; }
+
+    .pw { display: flex; gap: var(--s2); }
+    .pw .input { flex: 1; min-width: 0; }
+
+    /* ilerleme */
+    .progress { display: grid; gap: 6px; }
+    .progress__track { height: 8px; border-radius: 999px; background: var(--bg); border: 1px solid var(--border); overflow: hidden; }
+    .progress__fill { height: 100%; width: 0; background: var(--accent); transition: width 150ms linear; }
+    .progress__text { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; }
+
+    .actions { display: flex; gap: var(--s2); flex-wrap: wrap; align-items: center; }
+    .actions .field__error { flex: 1 1 220px; margin: 0; }
+
+    /* paylaşım sonucu */
+    .share { display: flex; gap: var(--s2); }
+    .share .input { flex: 1; min-width: 0; background: var(--surface-sunken); text-overflow: ellipsis; }
+
+    /* indirme kartı */
+    .file-head { display: flex; align-items: center; gap: var(--s3); }
+    .file-head__text { display: grid; gap: 2px; min-width: 0; }
+    .file-head__name { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; min-width: 0; }
+    .file-head__meta { display: flex; gap: var(--s2) var(--s3); flex-wrap: wrap; color: var(--muted); font-size: 14px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .drop, .progress__fill { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hub-bar">
+    <div class="hub-bar__in">
+      <nav class="hub-crumb" aria-label="Konum">
+        <a class="hub-home" href="../../" title="POC Hub kataloğuna dön">
+          <span class="hub-mark"><svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#hub"/></svg></span>
+          <span>POC Hub</span>
+        </a>
+        <span class="hub-crumb__sep" aria-hidden="true">/</span>
+        <h1 class="hub-title">
+          <span class="icon-tile icon-tile--sm"><svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#file-drop"/></svg></span>
+          File Drop
+        </h1>
+      </nav>
+      <div class="hub-bar__actions">
+        <a class="btn" id="newBtn" href="./" hidden>
+          <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#upload"/></svg>Dosya gönder
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="fd">
+
+      <!-- ---------- Yükle ---------- -->
+      <section id="upView" hidden>
+        <p class="intro">
+          Dosyayı yükle, bir parola belirle; link ve parolayı karşı tarafa ilet. Dosya en çok 50 MB olabilir
+          ve 7 gün sonra kendiliğinden silinir.
+        </p>
+        <form class="card" id="upForm" novalidate>
+          <label class="drop" id="drop" for="fileIn">
+            <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="../../assets/icons.svg#upload"/></svg></span>
+            <strong>Dosyayı buraya bırak ya da seç</strong>
+            <span>Tek dosya, en çok 50 MB</span>
+            <input class="sr-only" type="file" id="fileIn">
+          </label>
+          <div class="picked" id="picked" hidden>
+            <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#file"/></svg>
+            <span class="picked__name" id="pickedName"></span>
+            <span class="picked__size num" id="pickedSize"></span>
+            <button type="button" class="btn btn--ghost btn--icon btn--sm" id="clearBtn" aria-label="Dosyayı kaldır">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#x"/></svg>
+            </button>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="pwIn">Parola</label>
+            <div class="pw">
+              <input class="input" type="password" id="pwIn" autocomplete="new-password" minlength="4" maxlength="128" spellcheck="false" aria-describedby="pwHint">
+              <button type="button" class="btn btn--icon" id="pwShow" aria-label="Parolayı göster" aria-pressed="false">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#eye"/></svg>
+              </button>
+              <button type="button" class="btn" id="pwGen">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#refresh"/></svg>Üret
+              </button>
+            </div>
+            <span class="field__hint" id="pwHint">En az 4 karakter. İndiren kişi bu parolayı girmeden dosyayı göremez.</span>
+          </div>
+
+          <div class="progress" id="progress" hidden>
+            <div class="progress__track" role="progressbar" aria-label="Yükleme" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+              <div class="progress__fill" id="progressFill"></div>
+            </div>
+            <div class="progress__text"><span id="progressLabel">Yükleniyor…</span><span class="num" id="progressPct">%0</span></div>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="btn btn--primary" id="upBtn">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#upload"/></svg>Yükle
+            </button>
+            <p class="field__error" id="upErr" role="alert" hidden></p>
+          </div>
+        </form>
+      </section>
+
+      <!-- ---------- Yüklendi: paylaşım ---------- -->
+      <section id="doneView" hidden>
+        <div class="card">
+          <div class="note note--ok">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#check"/></svg>
+            <span><strong id="doneName"></strong> yüklendi. <span id="doneExpires"></span></span>
+          </div>
+          <div class="field">
+            <label class="field__label" for="linkOut">Link</label>
+            <div class="share">
+              <input class="input input--code" id="linkOut" readonly>
+              <button type="button" class="btn" id="copyLink">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#copy"/></svg>Kopyala
+              </button>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field__label" for="pwOut">Parola</label>
+            <div class="share">
+              <input class="input input--code" id="pwOut" readonly>
+              <button type="button" class="btn" id="copyPw">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#copy"/></svg>Kopyala
+              </button>
+            </div>
+          </div>
+          <div class="note">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#info"/></svg>
+            <span>Parolayı linkten ayrı bir kanaldan göndermek daha güvenli. Bu sayfadan çıkınca parola bir daha gösterilmez.</span>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn btn--primary" id="copyAll">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#copy"/></svg>Linki ve parolayı kopyala
+            </button>
+            <a class="btn btn--ghost" href="./">Başka dosya gönder</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- İndir ---------- -->
+      <section id="getView" hidden>
+        <form class="card" id="getForm" novalidate>
+          <div class="file-head">
+            <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="../../assets/icons.svg#file"/></svg></span>
+            <div class="file-head__text">
+              <h2 class="file-head__name" id="getName"></h2>
+              <div class="file-head__meta"><span class="num" id="getSize"></span><span id="getExpires"></span></div>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field__label" for="getPw">Parola</label>
+            <input class="input" type="password" id="getPw" autocomplete="off" maxlength="128" spellcheck="false">
+          </div>
+          <div class="actions">
+            <button type="submit" class="btn btn--primary" id="getBtn">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#download"/></svg>İndir
+            </button>
+            <p class="field__error" id="getErr" role="alert" hidden></p>
+          </div>
+        </form>
+      </section>
+
+      <!-- ---------- Yükleniyor / bulunamadı ---------- -->
+      <p class="empty" id="loading" hidden>Dosya bilgisi alınıyor…</p>
+      <div class="empty" id="gone" hidden>
+        <p><strong>Bu dosya bulunamadı.</strong></p>
+        <p id="goneText">Süresi dolmuş, silinmiş ya da link eksik kopyalanmış olabilir. Gönderen kişiden yeni bir link iste.</p>
+        <p><a class="btn" href="./">Dosya gönder</a></p>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const MAX_BYTES = 50 * 1024 * 1024;
+    const ID_RE = /^([a-f0-9]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+
+    /* ---------- Sunucu katmanı ----------
+       Sayfa iki ortamda çalışır:
+         hub       Node backend'i (server.js); istekler göreli api/... adreslerine gider, dosya diske yazılır
+         supabase  hub'ın statik kopyası; "files" Edge Function'ı parolayı denetler, dosya Supabase
+                   Storage'a (özel bucket) imzalı adresle doğrudan yüklenir ve oradan indirilir
+       Hangisi olduğunu hub'ın ortak ayarı söyler: assets/hub-config.json içinde "supabase" varsa
+       Supabase modu (Mock API ile aynı düzen). */
+    let SB = null; // { url, key }
+
+    function apiError(status, message) {
+      const e = new Error(message || "");
+      e.status = status;
+      return e;
+    }
+
+    const unreachable = () => SB
+      ? "Supabase'e ulaşılamadı. Bağlantını kontrol edip yeniden dene; kurum ağı Supabase'i engelliyor olabilir."
+      : "File Drop sunucusuna ulaşılamadı. Hub'ın çalıştığını kontrol edip yeniden dene.";
+
+    const MESSAGES = {
+      404: "Dosya bulunamadı ya da süresi doldu.",
+      413: "Dosya 50 MB'tan büyük olamaz.",
+      429: "Çok fazla hatalı deneme. Birkaç dakika sonra yeniden dene.",
+      507: "Paylaşım alanı dolu. Bir süre sonra yeniden dene.",
+    };
+    const errorText = (e) => e.status === 0 || e.status >= 502 ? unreachable() : e.message || MESSAGES[e.status] || "Bir şeyler ters gitti. Yeniden dene.";
+
+    async function call(url, options = {}) {
+      let res;
+      try {
+        res = await fetch(url, { cache: "no-store", ...options });
+      } catch {
+        throw apiError(0);
+      }
+      const text = await res.text();
+      let data = null;
+      try { data = text ? JSON.parse(text) : null; } catch { /* JSON değil */ }
+      if (!res.ok) throw apiError(res.status, (data && (data.error || data.message)) || MESSAGES[res.status] || "");
+      return data;
+    }
+
+    const sbHeaders = () => ({ apikey: SB.key, Authorization: `Bearer ${SB.key}`, "Content-Type": "application/json" });
+
+    /* Dosya bilgisi: { id, name, size, expiresAt } ya da null */
+    async function fetchInfo(id) {
+      try {
+        if (SB) {
+          return await call(`${SB.url}/rest/v1/rpc/file_drop_info`, {
+            method: "POST", headers: sbHeaders(), body: JSON.stringify({ p_id: id }),
+          });
+        }
+        return await call(`api/files/${id}`);
+      } catch (e) {
+        if (e.status === 404) return null;
+        throw e;
+      }
+    }
+
+    /* XHR: fetch yükleme ilerlemesini bildirmez */
+    function xhrSend(method, url, headers, body, onProgress) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open(method, url);
+        for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
+        xhr.upload.onprogress = (ev) => { if (ev.lengthComputable) onProgress(ev.loaded / ev.total); };
+        xhr.onload = () => {
+          let data = null;
+          try { data = JSON.parse(xhr.responseText); } catch { /* JSON değil */ }
+          if (xhr.status >= 200 && xhr.status < 300) return resolve(data);
+          reject(apiError(xhr.status, (data && (data.error || data.message)) || MESSAGES[xhr.status] || ""));
+        };
+        xhr.onerror = () => reject(apiError(0));
+        xhr.onabort = () => reject(apiError(0));
+        xhr.send(body);
+      });
+    }
+
+    /* Yükleme → { id, name, size, expiresAt } */
+    async function uploadFile(file, password, onProgress) {
+      if (SB) {
+        // 1) satırı aç, imzalı yükleme adresi al  2) dosyayı Storage'a doğrudan gönder
+        const ticket = await call(`${SB.url}/functions/v1/files/upload`, {
+          method: "POST", headers: sbHeaders(),
+          body: JSON.stringify({ name: file.name, size: file.size, mime: file.type || "application/octet-stream", password }),
+        });
+        const form = new FormData();
+        form.append("cacheControl", "3600");
+        form.append("", file);
+        await xhrSend("PUT", ticket.uploadUrl, { apikey: SB.key, Authorization: `Bearer ${SB.key}`, "x-upsert": "false" }, form, onProgress);
+        return { id: ticket.id, name: ticket.name, size: file.size, expiresAt: ticket.expiresAt };
+      }
+      return xhrSend("POST", "api/files", {
+        "X-File-Name": encodeURIComponent(file.name),
+        "X-Password": encodeURIComponent(password),
+        "Content-Type": file.type || "application/octet-stream",
+      }, file, onProgress);
+    }
+
+    /* Parola doğrulama → { url } (kısa ömürlü indirme adresi) */
+    function requestDownload(id, password) {
+      if (SB) {
+        return call(`${SB.url}/functions/v1/files/${id}/download`, {
+          method: "POST", headers: sbHeaders(), body: JSON.stringify({ password }),
+        });
+      }
+      return call(`api/files/${id}/download`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }),
+      });
+    }
+
+    /* ---------- Yardımcılar ---------- */
+    const num = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 });
+    function formatBytes(n) {
+      if (n < 1024) return `${n} bayt`;
+      if (n < 1024 * 1024) return `${num.format(n / 1024)} KB`;
+      return `${num.format(n / 1024 / 1024)} MB`;
+    }
+    const dateFmt = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+    function expiresText(iso) {
+      const ms = Date.parse(iso) - Date.now();
+      const hours = Math.max(1, Math.round(ms / 3600000));
+      const left = hours >= 24 ? `${Math.round(hours / 24)} gün` : `${hours} saat`;
+      return `${dateFmt.format(new Date(iso))} tarihinde silinecek (${left} kaldı).`;
+    }
+
+    let toastTimer = null;
+    function toast(text) {
+      const t = $("toast");
+      t.textContent = text;
+      t.classList.add("is-on");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove("is-on"), 2400);
+    }
+
+    async function copyText(text, okMsg) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          /* güvenli olmayan origin (http, iç ağ adresi): eski yöntem */
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand("copy");
+          ta.remove();
+          if (!ok) throw new Error("copy");
+        }
+        toast(okMsg);
+      } catch {
+        toast("Kopyalanamadı; metni elle seçip kopyala");
+      }
+    }
+
+    function showError(el, text) {
+      el.textContent = text || "";
+      el.hidden = !text;
+    }
+
+    function show(view) {
+      for (const id of ["upView", "doneView", "getView", "loading", "gone"]) $(id).hidden = id !== view;
+      $("newBtn").hidden = view === "upView";
+    }
+
+    function randomPassword() {
+      const abc = "abcdefghjkmnpqrstuvwxyz23456789"; // karışan harfler (l, 1, o, 0, i) yok
+      const bytes = crypto.getRandomValues(new Uint8Array(12));
+      const chars = [...bytes].map((b) => abc[b % abc.length]).join("");
+      return `${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8)}`;
+    }
+
+    /* ---------- Yükle ---------- */
+    let picked = null;
+
+    function pick(file) {
+      showError($("upErr"), "");
+      if (!file) return;
+      if (file.size > MAX_BYTES) {
+        picked = null;
+        $("picked").hidden = true;
+        $("drop").hidden = false;
+        $("fileIn").value = "";
+        return showError($("upErr"), `Dosya 50 MB'tan büyük olamaz (seçilen: ${formatBytes(file.size)}).`);
+      }
+      if (file.size === 0) {
+        $("fileIn").value = "";
+        return showError($("upErr"), "Dosya boş.");
+      }
+      picked = file;
+      $("pickedName").textContent = file.name;
+      $("pickedSize").textContent = formatBytes(file.size);
+      $("picked").hidden = false;
+      $("drop").hidden = true;
+      $("pwIn").focus();
+    }
+
+    $("fileIn").addEventListener("change", () => pick($("fileIn").files[0]));
+    $("clearBtn").addEventListener("click", () => {
+      picked = null;
+      $("fileIn").value = "";
+      $("picked").hidden = true;
+      $("drop").hidden = false;
+      $("fileIn").focus();
+    });
+
+    const drop = $("drop");
+    ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("is-over"); }));
+    ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, () => drop.classList.remove("is-over")));
+    drop.addEventListener("drop", (e) => {
+      e.preventDefault();
+      const files = e.dataTransfer && e.dataTransfer.files;
+      if (!files || !files.length) return;
+      if (files.length > 1) return showError($("upErr"), "Tek seferde bir dosya gönderilebilir. Birden çok dosyayı önce zip'le.");
+      pick(files[0]);
+    });
+    // alan dışına bırakılan dosya tarayıcıda açılmasın
+    window.addEventListener("dragover", (e) => e.preventDefault());
+    window.addEventListener("drop", (e) => e.preventDefault());
+
+    $("pwShow").addEventListener("click", () => {
+      const on = $("pwIn").type === "password";
+      $("pwIn").type = on ? "text" : "password";
+      $("pwShow").setAttribute("aria-pressed", String(on));
+      $("pwShow").setAttribute("aria-label", on ? "Parolayı gizle" : "Parolayı göster");
+    });
+    $("pwGen").addEventListener("click", () => {
+      $("pwIn").value = randomPassword();
+      $("pwIn").type = "text";
+      $("pwShow").setAttribute("aria-pressed", "true");
+      $("pwShow").setAttribute("aria-label", "Parolayı gizle");
+      $("pwIn").removeAttribute("aria-invalid");
+    });
+    $("pwIn").addEventListener("input", () => $("pwIn").removeAttribute("aria-invalid"));
+
+    function setProgress(ratio) {
+      const pct = Math.min(100, Math.round(ratio * 100));
+      $("progressFill").style.width = `${pct}%`;
+      $("progressBar").setAttribute("aria-valuenow", String(pct));
+      $("progressPct").textContent = `%${pct}`;
+      $("progressLabel").textContent = pct >= 100 ? "Kaydediliyor…" : "Yükleniyor…";
+    }
+
+    let busy = false;
+    $("upForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (busy) return;
+      showError($("upErr"), "");
+      if (!picked) return showError($("upErr"), "Önce bir dosya seç.");
+      const password = $("pwIn").value;
+      if (password.length < 4) {
+        $("pwIn").setAttribute("aria-invalid", "true");
+        $("pwIn").focus();
+        return showError($("upErr"), "Parola en az 4 karakter olmalı.");
+      }
+
+      busy = true;
+      $("upBtn").disabled = true;
+      $("upBtn").setAttribute("aria-busy", "true");
+      $("clearBtn").disabled = true;
+      setProgress(0);
+      $("progress").hidden = false;
+      try {
+        const info = await uploadFile(picked, password, setProgress);
+        const link = `${location.origin}${location.pathname}?f=${info.id}`;
+        $("doneName").textContent = info.name;
+        $("doneExpires").textContent = expiresText(info.expiresAt);
+        $("linkOut").value = link;
+        $("pwOut").value = password;
+        $("copyAll").onclick = () => copyText(
+          `Dosya: ${info.name} (${formatBytes(info.size)})\nLink: ${link}\nParola: ${password}\nSon gün: ${dateFmt.format(new Date(info.expiresAt))}`,
+          "Link ve parola kopyalandı"
+        );
+        show("doneView");
+        $("copyAll").focus();
+      } catch (err) {
+        showError($("upErr"), errorText(err));
+      } finally {
+        busy = false;
+        $("upBtn").disabled = false;
+        $("upBtn").removeAttribute("aria-busy");
+        $("clearBtn").disabled = false;
+        $("progress").hidden = true;
+      }
+    });
+
+    $("copyLink").addEventListener("click", () => copyText($("linkOut").value, "Link kopyalandı"));
+    $("copyPw").addEventListener("click", () => copyText($("pwOut").value, "Parola kopyalandı"));
+    ["linkOut", "pwOut"].forEach((id) => $(id).addEventListener("focus", (e) => e.target.select()));
+
+    /* ---------- İndir ---------- */
+    async function openDownload(id) {
+      show("loading");
+      let info;
+      try {
+        info = await fetchInfo(id);
+      } catch (e) {
+        $("goneText").textContent = errorText(e);
+        $("gone").querySelector("strong").textContent = "Dosya bilgisi alınamadı.";
+        return show("gone");
+      }
+      if (!info) return show("gone");
+      $("getName").textContent = info.name;
+      $("getSize").textContent = formatBytes(info.size);
+      $("getExpires").textContent = expiresText(info.expiresAt);
+      document.title = `${info.name} · File Drop · POC Hub`;
+      show("getView");
+      $("getPw").focus();
+
+      $("getForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (busy) return;
+        showError($("getErr"), "");
+        const password = $("getPw").value;
+        if (!password) {
+          $("getPw").setAttribute("aria-invalid", "true");
+          return showError($("getErr"), "Parolayı gir.");
+        }
+        busy = true;
+        $("getBtn").disabled = true;
+        $("getBtn").setAttribute("aria-busy", "true");
+        try {
+          const { url } = await requestDownload(id, password);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = info.name;
+          a.rel = "noopener";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          toast("İndirme başladı");
+        } catch (err) {
+          if (err.status === 401) $("getPw").setAttribute("aria-invalid", "true");
+          if (err.status === 404) return show("gone");
+          showError($("getErr"), errorText(err));
+        } finally {
+          busy = false;
+          $("getBtn").disabled = false;
+          $("getBtn").removeAttribute("aria-busy");
+        }
+      });
+      $("getPw").addEventListener("input", () => $("getPw").removeAttribute("aria-invalid"));
+    }
+
+    async function start() {
+      try {
+        const res = await fetch("../../assets/hub-config.json", { cache: "no-store" });
+        const cfg = res.ok ? (await res.json()).supabase : null;
+        if (cfg && cfg.url && cfg.key) SB = { url: String(cfg.url).replace(/\/+$/, ""), key: cfg.key };
+      } catch {
+        // ayar yok: hub modu
+      }
+      const f = new URLSearchParams(location.search).get("f");
+      if (f === null) return show("upView");
+      if (!ID_RE.test(f)) return show("gone");
+      openDownload(f.toLowerCase());
+    }
+    start();
+  </script>
+</body>
+</html>

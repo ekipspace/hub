@@ -40,6 +40,11 @@ COPY --from=plugin-builder /build/plugins/ ./plugins/
 RUN python3 -m venv plugins/bruno-syncer/.venv \
  && plugins/bruno-syncer/.venv/bin/pip install --no-cache-dir -e plugins/bruno-syncer
 
+# File Drop'un dosya dizini. k8s'te buraya kalıcı disk (PVC) bağlanır; bağlanmazsa dosyalar
+# konteyner yeniden başlayınca kaybolur.
+RUN mkdir -p /data/file-drop
+ENV FILE_DROP_DIR=/data/file-drop
+
 ENV PORT=4100
 EXPOSE 4100
 CMD ["node", "src/index.js"]
