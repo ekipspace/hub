@@ -91,6 +91,10 @@ Landing sayfasından plugin'e tıkla → backend otomatik başlar, istek proxy'l
    - `description`: katalogda görünür; aracın ne yaptığını bir cümleyle söyle.
    - `icon`: `public/assets/icons.svg` içindeki bir sembolün adı. Yeni araç için oraya bir
      `<symbol>` ekle (24x24, sadece çizgi, 1.6 kalınlık); yoksa genel `tool` ikonu çıkar.
+   - `enabled`: `false` yazarsan plugin kapalıdır: katalogda listelenmez, derlenmez, sunulmaz
+     (tam hub'da da Pages kopyasında da). Yayına almaya hazır olmayan bir plugini `main`'de
+     bekletmek içindir; açmak için satırı sil. Kapalı plugini lokalde denemek için:
+     `HUB_ENABLE_PLUGINS=<id> npm run build:plugins`, sonra aynı değişkenle `npm start`.
    - `pages`: GitHub Pages kopyasında ne olacağı. `true` tarayıcıda tam çalışır, `"local"`
      backend'i var ama onsuz da çalışır, `"supabase"` sunucu işini orada Supabase görür
      ([Supabase](#supabase); ayarlı değilse `"local"` gibi davranır), `"supabase-only"` aynısıdır
@@ -120,6 +124,10 @@ image build'i durur — eksik dosya sessizce 404'e dönüşmez. `.dockerignore`
 ignore kuralı eklerken commit'li statik dosyaları kapsamadığından emin ol.
 
 ### Başka bir repodaki uygulamayı plugin yapmak
+
+> **Gamehub şu an kapalı** (`plugins.json`'da `"enabled": false`): entegrasyon hazır ama yayına
+> alınmadı. Katalogda görünmez, derlenmez. Açmak için o satırı silip PR açmak yeter; lokalde
+> denemek için `HUB_ENABLE_PLUGINS=gamehub` kullan (yukarıda, `enabled`).
 
 Gamehub, [Kıraathane](https://github.com/emirbugrataskin/kiraathane) uygulamasının kendisidir.
 Kodu kendi reposunda kalır ve orada kendi sitesi olarak yayınlanmaya devam eder; hub onu
@@ -324,7 +332,7 @@ Pages'e hub'ın **statik kopyası** gider: katalog ve tarayıcıda çalışan pl
 | --- | --- |
 | Text Diff, Dev Toolbox | Tam çalışır |
 | Retro Board | Supabase ayarlıysa canlı; değilse tek cihaz modunda çalışır (pano tarayıcıda saklanır, canlı oda yok) |
-| Gamehub | Supabase ayarlıysa cihazlar arası oynanır; değilse yalnızca aynı tarayıcının sekmeleri arasında |
+| Gamehub | Şu an kapalı, katalogda yok. Açıldığında: Supabase ayarlıysa cihazlar arası oynanır; değilse yalnızca aynı tarayıcının sekmeleri arasında |
 | Mock API | Supabase ayarlıysa çalışır; değilse katalogda "Sunucu gerekir" olarak görünür |
 | Bruno Syncer | Katalogda "Sunucu gerekir" olarak görünür, açılmaz |
 
@@ -378,8 +386,8 @@ gerekir (Jenkins agent'ı kurumsal ağdaysa proxy/mirror buna göre ayarlanmalı
 - PyPI (`pypi.org`, `files.pythonhosted.org`) — bruno-syncer bağımlılıkları
 
 Jenkins'in ilk adımı (`node scripts/build-plugins.js --force`) agent'ın kendi Node'uyla
-çalışır; Gamehub yüzünden agent'ta **Node 22** ve GitHub erişimi gerekir. Yoksa adım ne
-gerektiğini söyleyerek durur.
+çalışır; Gamehub açıldığında agent'ta **Node 22** ve GitHub erişimi gerekir. Yoksa adım ne
+gerektiğini söyleyerek durur. Gamehub kapalıyken (bugün) derlenmez ve bunlar gerekmez.
 
 **Gamehub'ın tam hub'da cihazlar arası çalışması için** Supabase ayarı image derlenirken
 verilir. İkisi de tarayıcıya giden, gizli olmayan değerlerdir ([Supabase](#supabase)):

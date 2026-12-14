@@ -94,6 +94,7 @@
       "name": "Gamehub",
       "description": "Kıraathane: çay molasında ekipçe oynanan parti oyunları. Masa aç, dört harfli kodu paylaş.",
       "icon": "gamehub",
+      "enabled": false,
       "pages": "supabase",
       "returnLink": "home",
       "root": "plugins/gamehub",
