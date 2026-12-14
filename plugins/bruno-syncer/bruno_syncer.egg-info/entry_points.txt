@@ -1,0 +1,3 @@
+[console_scripts]
+bruno-syncer = bruno_syncer.cli:main
+bruno-syncer-ui = bruno_syncer.server:start

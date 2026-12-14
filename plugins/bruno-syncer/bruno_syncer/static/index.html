@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bruno Syncer</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3350;
+    --accent: #6c63ff;
+    --accent-hover: #857dff;
+    --green: #22c55e;
+    --yellow: #f59e0b;
+    --red: #ef4444;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --radius: 12px;
+  }
+
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 16px 80px;
+  }
+
+  /* ── Header ── */
+  header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 40px;
+  }
+  .logo {
+    width: 42px; height: 42px;
+    background: var(--accent);
+    border-radius: 10px;
+    display: grid; place-items: center;
+    font-size: 22px;
+  }
+  header h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.5px; }
+  header span { color: var(--muted); font-size: 0.9rem; }
+
+  /* ── Card ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 32px;
+    width: 100%;
+    max-width: 680px;
+  }
+
+  /* ── Form ── */
+  .field { margin-bottom: 20px; }
+  label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 8px;
+  }
+  input[type="text"], input[type="url"] {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px 14px;
+    color: var(--text);
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input[type="text"]:focus, input[type="url"]:focus {
+    border-color: var(--accent);
+  }
+
+  /* ── Dir row ── */
+  .dir-row { display: flex; gap: 8px; }
+  .dir-row input { flex: 1; }
+  .btn-browse {
+    flex: 0 0 auto;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px 16px;
+    color: var(--text);
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .btn-browse:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-browse:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* ── OR divider ── */
+  .or-divider {
+    display: flex; align-items: center; gap: 10px;
+    color: var(--muted); font-size: 0.8rem; margin: 12px 0;
+  }
+  .or-divider::before, .or-divider::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+
+  /* ── File upload ── */
+  .upload-area {
+    border: 1.5px dashed var(--border);
+    border-radius: 8px;
+    padding: 18px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+  }
+  .upload-area:hover, .upload-area.dragover {
+    border-color: var(--accent);
+    background: rgba(108,99,255,0.06);
+  }
+  .upload-area input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer;
+  }
+  .upload-area .upload-icon { font-size: 24px; margin-bottom: 6px; }
+  .upload-area p { font-size: 0.88rem; color: var(--muted); }
+  .upload-area .file-name {
+    margin-top: 6px; font-size: 0.85rem;
+    color: var(--accent); font-weight: 500;
+  }
+
+  /* ── Buttons ── */
+  .btn-row {
+    display: flex; gap: 12px; margin-top: 28px;
+  }
+  button {
+    flex: 1; padding: 12px 20px;
+    border: none; border-radius: 8px;
+    font-size: 0.95rem; font-weight: 600;
+    cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-preview {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .btn-preview:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-sync {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-sync:hover { background: var(--accent-hover); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* ── Spinner ── */
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Results ── */
+  #results { margin-top: 28px; }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .stat-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    text-align: center;
+  }
+  .stat-box .stat-num {
+    font-size: 1.8rem; font-weight: 700; line-height: 1;
+  }
+  .stat-box .stat-label {
+    font-size: 0.75rem; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.5px;
+    margin-top: 4px;
+  }
+  .num-green { color: var(--green); }
+  .num-yellow { color: var(--yellow); }
+  .num-muted { color: var(--muted); }
+  .num-accent { color: var(--accent); }
+
+  /* ── File list ── */
+  .section-title {
+    font-size: 0.78rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.6px;
+    color: var(--muted); margin-bottom: 10px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-title::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+
+  .file-list { list-style: none; margin-bottom: 20px; }
+  .file-list li {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 9px 12px;
+    border-radius: 7px;
+    font-size: 0.875rem;
+    transition: background 0.15s;
+  }
+  .file-list li:hover { background: var(--surface2); }
+  .badge {
+    font-size: 0.7rem; font-weight: 700;
+    padding: 2px 7px; border-radius: 4px;
+    flex-shrink: 0; margin-top: 1px;
+  }
+  .badge-new { background: rgba(34,197,94,0.15); color: var(--green); }
+  .badge-upd { background: rgba(245,158,11,0.15); color: var(--yellow); }
+
+  .file-path { font-family: 'JetBrains Mono', monospace; color: var(--text); }
+  .field-tags {
+    display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px;
+  }
+  .field-tag {
+    font-size: 0.7rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 6px;
+    color: var(--muted);
+    font-family: monospace;
+  }
+
+  /* ── Error / success banner ── */
+  .banner {
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .banner-error { background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.3); color: #fca5a5; }
+  .banner-success { background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.3); color: #86efac; }
+
+  .empty-state {
+    text-align: center; color: var(--muted);
+    font-size: 0.9rem; padding: 20px 0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🔄</div>
+  <div>
+    <h1>Bruno Syncer</h1>
+    <span>Swagger → Bruno collection sync</span>
+  </div>
+</header>
+
+<div class="card">
+  <form id="syncForm">
+
+    <!-- Swagger source -->
+    <div class="field">
+      <label>Swagger / OpenAPI URL</label>
+      <input type="url" id="swaggerUrl" name="swagger_url"
+             placeholder="https://api.example.com/swagger.json" />
+    </div>
+
+    <div class="or-divider">or upload a file</div>
+
+    <div class="field">
+      <div class="upload-area" id="uploadArea">
+        <div class="upload-icon">📂</div>
+        <p>Drop your <strong>swagger.json</strong> / <strong>openapi.yaml</strong> here, or click to browse</p>
+        <div class="file-name" id="fileName"></div>
+        <input type="file" id="swaggerFile" name="swagger_file" accept=".json,.yaml,.yml" />
+      </div>
+    </div>
+
+    <!-- Collection directory -->
+    <div class="field">
+      <label>Bruno Collection Directory</label>
+      <div class="dir-row">
+        <input type="text" id="collectionDir" name="collection_dir"
+               placeholder="/Users/you/my-bruno-collection" required />
+        <button type="button" class="btn-browse" id="btnBrowse" onclick="browseDir()">
+          📁 Browse
+        </button>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button type="button" class="btn-preview" id="btnPreview" onclick="run('preview')">
+        <span>🔍</span> Preview
+      </button>
+      <button type="button" class="btn-sync" id="btnSync" onclick="run('sync')">
+        <span>⚡</span> Sync Now
+      </button>
+    </div>
+
+  </form>
+
+  <div id="results"></div>
+</div>
+
+<script>
+  // ── Browse directory ──────────────────────────────────────────
+  async function browseDir() {
+    const btn = document.getElementById('btnBrowse');
+    btn.disabled = true;
+    btn.textContent = '⏳ Opening…';
+    try {
+      const res  = await fetch('/api/pick-directory');
+      const data = await res.json();
+      if (data.ok && data.path) {
+        document.getElementById('collectionDir').value = data.path;
+      } else if (data.ok && !data.path) {
+        // user cancelled
+      } else {
+        alert('Could not open directory picker: ' + data.error);
+      }
+    } catch (e) {
+      alert('Error: ' + e.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '📁 Browse';
+    }
+  }
+
+  // ── File drag & drop ──────────────────────────────────────────
+  const uploadArea = document.getElementById('uploadArea');
+  const fileInput  = document.getElementById('swaggerFile');
+  const fileName   = document.getElementById('fileName');
+
+  fileInput.addEventListener('change', () => {
+    fileName.textContent = fileInput.files[0]?.name ?? '';
+  });
+  uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+  uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+  uploadArea.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadArea.classList.remove('dragover');
+    if (e.dataTransfer.files[0]) {
+      fileInput.files = e.dataTransfer.files;
+      fileName.textContent = fileInput.files[0].name;
+    }
+  });
+
+  // ── Main action ───────────────────────────────────────────────
+  async function run(action) {
+    const collectionDir = document.getElementById('collectionDir').value.trim();
+    if (!collectionDir) { alert('Please enter the Bruno collection directory path.'); return; }
+
+    const swaggerUrl  = document.getElementById('swaggerUrl').value.trim();
+    const swaggerFile = fileInput.files[0];
+    if (!swaggerUrl && !swaggerFile) { alert('Please provide a Swagger URL or upload a file.'); return; }
+
+    const preview = action === 'preview';
+    const btnId   = preview ? 'btnPreview' : 'btnSync';
+    const btn     = document.getElementById(btnId);
+    const origHTML = btn.innerHTML;
+    btn.disabled  = true;
+    btn.innerHTML = `<div class="spinner"></div> ${preview ? 'Checking…' : 'Syncing…'}`;
+
+    const fd = new FormData();
+    fd.append('collection_dir', collectionDir);
+    if (swaggerUrl) fd.append('swagger_url', swaggerUrl);
+    if (swaggerFile) fd.append('swagger_file', swaggerFile);
+
+    try {
+      const res  = await fetch(`/api/${preview ? 'preview' : 'sync'}`, { method: 'POST', body: fd });
+      const data = await res.json();
+      renderResults(data, preview);
+    } catch (e) {
+      renderError('Network error: ' + e.message);
+    } finally {
+      btn.disabled  = false;
+      btn.innerHTML = origHTML;
+    }
+  }
+
+  // ── Render ─────────────────────────────────────────────────────
+  function renderResults(data, preview) {
+    const el = document.getElementById('results');
+    if (!data.ok) { renderError(data.error); return; }
+
+    const { stats, new: newFiles, updated } = data;
+    const syncedLabel = preview ? 'Would sync' : 'Synced';
+
+    let html = '';
+
+    // Banner
+    if (stats.new === 0 && stats.updated === 0) {
+      html += banner('success', '✔ Collection is already up to date. Nothing to do.');
+    } else if (!preview) {
+      html += banner('success', `✔ Sync complete — ${stats.new} added, ${stats.updated} updated.`);
+    }
+
+    // Stats
+    html += `<div class="stats-grid">
+      <div class="stat-box"><div class="stat-num num-accent">${stats.endpoints_in_spec}</div><div class="stat-label">In Spec</div></div>
+      <div class="stat-box"><div class="stat-num num-muted">${stats.existing_files}</div><div class="stat-label">Existing</div></div>
+      <div class="stat-box"><div class="stat-num num-green">${stats.new}</div><div class="stat-label">${preview ? 'New' : 'Added'}</div></div>
+      <div class="stat-box"><div class="stat-num num-yellow">${stats.updated}</div><div class="stat-label">Updated</div></div>
+      <div class="stat-box"><div class="stat-num num-muted">${stats.skipped}</div><div class="stat-label">Skipped</div></div>
+    </div>`;
+
+    // New files
+    if (newFiles.length) {
+      html += `<div class="section-title">➕ New Endpoints</div><ul class="file-list">`;
+      for (const f of newFiles)
+        html += `<li><span class="badge badge-new">NEW</span><span class="file-path">${f.path}</span></li>`;
+      html += `</ul>`;
+    }
+
+    // Updated files
+    if (updated.length) {
+      html += `<div class="section-title">🔄 Updated Endpoints</div><ul class="file-list">`;
+      for (const f of updated) {
+        const tags = f.added_fields.map(t => `<span class="field-tag">${t}</span>`).join('');
+        html += `<li>
+          <span class="badge badge-upd">UPD</span>
+          <div>
+            <div class="file-path">${f.path}</div>
+            <div class="field-tags">${tags}</div>
+          </div>
+        </li>`;
+      }
+      html += `</ul>`;
+    }
+
+    if (newFiles.length === 0 && updated.length === 0 && (stats.new > 0 || stats.updated > 0)) {
+      html += `<div class="empty-state">Nothing to show.</div>`;
+    }
+
+    el.innerHTML = html;
+  }
+
+  function renderError(msg) {
+    document.getElementById('results').innerHTML = banner('error', '✗ ' + msg);
+  }
+
+  function banner(type, msg) {
+    return `<div class="banner banner-${type}">${msg}</div>`;
+  }
+</script>
+</body>
+</html>

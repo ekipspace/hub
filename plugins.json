@@ -1,0 +1,84 @@
+{
+  "plugins": [
+    {
+      "id": "retro-board",
+      "name": "Retro Board",
+      "description": "Ekip retro panosu — Vue 3 frontend, Node WS backend (in-memory, DB yok)",
+      "icon": "🗂️",
+      "root": "plugins/retro-board",
+      "dist": "plugins/retro-board/dist",
+      "backend": {
+        "enabled": true,
+        "command": "node",
+        "args": [
+          "server.js"
+        ],
+        "port": 4101,
+        "env": {}
+      }
+    },
+    {
+      "id": "bruno-syncer",
+      "name": "Bruno Syncer",
+      "description": "Swagger/OpenAPI spec'lerini Bruno koleksiyonlarıyla senkronize eder (FastAPI)",
+      "icon": "🔄",
+      "root": "plugins/bruno-syncer",
+      "dist": null,
+      "pathRewrite": true,
+      "backend": {
+        "enabled": true,
+        "command": ".venv/bin/python",
+        "args": [
+          "-m",
+          "uvicorn",
+          "bruno_syncer.server:app",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "4102"
+        ],
+        "cwd": "plugins/bruno-syncer",
+        "port": 4102,
+        "env": {}
+      }
+    },
+    {
+      "id": "text-diff",
+      "name": "Text Diff",
+      "description": "İki metni karşılaştırır, satır ve sözcük farklarını highlight eder (framework'süz, sıfır bağımlılık)",
+      "icon": "⇄",
+      "root": "plugins/text-diff",
+      "dist": "plugins/text-diff/dist",
+      "backend": {
+        "enabled": false
+      }
+    },
+    {
+      "id": "dev-toolbox",
+      "name": "Dev Toolbox",
+      "description": "JSON/XML format-doğrula, Base64/URL, JWT decode, SHA-256, UUID, timestamp dönüşümleri",
+      "icon": "🧰",
+      "root": "plugins/dev-toolbox",
+      "dist": "plugins/dev-toolbox/dist",
+      "backend": {
+        "enabled": false
+      }
+    },
+    {
+      "id": "mock-api",
+      "name": "Mock API",
+      "description": "Frontend beklemeden sahte endpoint'ler — şablonlu JSON, delay/status simülasyonu",
+      "icon": "🧪",
+      "root": "plugins/mock-api",
+      "dist": "plugins/mock-api/public",
+      "backend": {
+        "enabled": true,
+        "command": "node",
+        "args": ["server.js"],
+        "port": 4103,
+        "env": {},
+        "routes": ["/m"]
+      }
+    }
+  ]
+}

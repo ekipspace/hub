@@ -1,0 +1,322 @@
+/* Uygulamaya özel ince ayarlar - component görünümü Naive UI'dan gelir */
+
+* { box-sizing: border-box; }
+
+html, body, #app { height: 100%; }
+
+body {
+  margin: 0;
+  font-family: "Inter", system-ui, sans-serif;
+  background: linear-gradient(180deg, #eef1f5 0%, #f2f4f7 260px), #f2f4f7;
+  color: #1f2630;
+}
+
+/* ---------- Layout ---------- */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  flex-wrap: wrap;
+  padding: 0.7rem 1.4rem;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid #e4e8ee;
+  box-shadow: 0 1px 2px rgba(22, 32, 51, 0.06);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.brand-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: linear-gradient(135deg, #22a06b, #3b76c4);
+  flex: none;
+}
+
+.board-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #1f2630;
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  outline: none;
+  min-width: 60px;
+  overflow: hidden;
+}
+
+.board-title:hover { background: rgba(59, 118, 196, 0.06); }
+.board-title:focus { background: rgba(59, 118, 196, 0.08); box-shadow: 0 0 0 2px rgba(59, 118, 196, 0.35); }
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.participants-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.6rem 1.4rem 0;
+}
+
+.participants-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #64707d;
+}
+
+/* ---------- Board: tüm sayfayı kullanan kolonlar ---------- */
+.board {
+  flex: 1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(330px, 1fr);
+  gap: 1rem;
+  padding: 1rem 1.4rem 1.3rem;
+  width: 100%;
+  overflow-x: auto;
+  align-items: stretch;
+  min-height: 0;
+}
+
+.retro-col {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid #e4e8ee;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(22, 32, 51, 0.08);
+  min-height: 0;
+}
+
+.col-header {
+  background: color-mix(in srgb, var(--col-accent) 10%, white);
+  border-bottom: 2px solid var(--col-accent);
+  color: var(--col-accent);
+  padding: 0.7rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+}
+
+.col-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: inherit;
+}
+
+.col-count {
+  font-weight: 800;
+}
+
+.col-cards {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.85rem;
+  overflow-y: auto;
+  min-height: 100px;
+}
+
+.col-form {
+  border-top: 1px solid #e4e8ee;
+  background: #fafbfc;
+  padding: 0.75rem 0.85rem;
+  flex: none;
+}
+
+.col-form .p-inputtextarea {
+  background: #fff;
+  border-color: #d5dae2;
+  width: 100%;
+}
+
+.col-form .p-inputtextarea:focus {
+  border-color: var(--col-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--col-accent) 25%, transparent);
+}
+
+/* ---------- Kartlar ---------- */
+.retro-card {
+  background: #fff;
+  border: 1px solid #e4e8ee;
+  border-left: 4px solid var(--col-accent);
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(22, 32, 51, 0.06);
+  padding: 0.65rem 0.75rem;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.retro-card:hover {
+  box-shadow: 0 4px 14px rgba(22, 32, 51, 0.1);
+  transform: translateY(-1px);
+}
+
+.retro-card.-done .card-text {
+  text-decoration: line-through;
+  opacity: 0.45;
+}
+
+.card-text {
+  font-size: 0.92rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: #1f2630;
+  word-break: break-word;
+  outline: none;
+  border-radius: 4px;
+  min-height: 1.2em;
+}
+
+.card-text[contenteditable]:focus {
+  background: rgba(59, 118, 196, 0.07);
+  box-shadow: 0 0 0 1.5px rgba(59, 118, 196, 0.3);
+}
+
+.card-gif {
+  position: relative;
+  margin-top: 0.5rem;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #e4e8ee;
+  max-width: 230px;
+}
+
+.card-gif img { display: block; width: 100%; height: auto; }
+
+.card-gif .gif-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.card-gif:hover .gif-remove { opacity: 1; }
+
+/* ---------- Kart giriş/çıkış animasyonları (TransitionGroup) ---------- */
+.cards-enter-active {
+  transition: all 0.25s ease;
+  animation: flash-border 1.4s ease;
+}
+
+.cards-leave-active { transition: all 0.15s ease; position: absolute; opacity: 0; }
+.cards-enter-from { opacity: 0; transform: translateY(8px) scale(0.98); }
+.cards-leave-to { opacity: 0; transform: scale(0.96); }
+.cards-move { transition: transform 0.25s ease; }
+
+@keyframes flash-border {
+  0% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--col-accent) 55%, transparent); }
+  70% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--col-accent) 55%, transparent); }
+  100% { box-shadow: 0 1px 2px rgba(22, 32, 51, 0.06); }
+}
+
+/* ---------- GIF grid ---------- */
+.gif-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+
+.gif-cell {
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  background: #eef1f5;
+  transition: border-color 0.1s ease, transform 0.1s ease;
+}
+
+.gif-cell:hover { border-color: #3b76c4; transform: scale(1.03); }
+.gif-cell img { display: block; width: 100%; height: auto; }
+
+.gif-pending {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1.5px dashed #3b76c4;
+  border-radius: 10px;
+  padding: 0.35rem;
+  margin-bottom: 0.5rem;
+  background: #f4f8fd;
+}
+
+.gif-pending img { max-height: 80px; width: auto; border-radius: 6px; }
+
+/* ---------- Template seçim kartları ---------- */
+.template-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.7rem;
+}
+
+.template-card {
+  text-align: left;
+  cursor: pointer;
+  border: 1px solid #e4e8ee;
+  border-radius: 12px;
+  background: #fff;
+  padding: 0.9rem 1rem;
+  transition: border-color 0.12s ease, transform 0.08s ease, box-shadow 0.12s ease;
+}
+
+.template-card:hover {
+  border-color: #3b76c4;
+  box-shadow: 0 6px 18px rgba(59, 118, 196, 0.18);
+  transform: translateY(-2px);
+}
+
+/* ---------- Boş bölge / hata ekranı ---------- */
+.notfound {
+  max-width: 480px;
+  margin: 14vh auto;
+  text-align: center;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  .board {
+    grid-auto-flow: row;
+    grid-auto-columns: unset;
+    grid-template-columns: 1fr;
+  }
+  .retro-col { min-height: auto; }
+  .col-cards { max-height: 38vh; }
+  .template-grid { grid-template-columns: 1fr; }
+  .gif-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ---------- Scrollbar ---------- */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #d5dae2; border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: #b9c2cc; }
+::-webkit-scrollbar-track { background: transparent; }

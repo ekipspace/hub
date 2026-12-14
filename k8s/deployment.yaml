@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: poc-hub
+  labels:
+    app: poc-hub
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: poc-hub
+  template:
+    metadata:
+      labels:
+        app: poc-hub
+    spec:
+      containers:
+        - name: hub
+          image: IMAGE_PLACEHOLDER
+          ports:
+            - containerPort: 4100
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 4100
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 4100
+            initialDelaySeconds: 3
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: poc-hub
+spec:
+  selector:
+    app: poc-hub
+  ports:
+    - port: 80
+      targetPort: 4100

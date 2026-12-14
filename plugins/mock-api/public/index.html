@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mock API — POC Hub</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #f6f7fb; --surface: #ffffff; --border: #e5e8f0;
+      --text: #14213d; --text-2: #5a6478; --accent: #7c3aed; --accent-hover: #6d28d9;
+      --accent-soft: #f3efff;
+      --ok: #059669; --ok-bg: #ecfdf5; --err: #b91c1c; --err-bg: #fde8e8;
+      --radius: 12px; --shadow: 0 1px 2px rgba(20,33,61,.06), 0 8px 24px rgba(20,33,61,.07);
+      --get: #0e7490; --post: #059669; --put: #b45309; --patch: #7c3aed; --delete: #b91c1c;
+    }
+    body {
+      font-family: ui-rounded, "SF Pro Rounded", -apple-system, "Segoe UI", sans-serif;
+      background: radial-gradient(1000px 400px at 90% -10%, rgba(124,58,237,.09), transparent 60%), var(--bg);
+      color: var(--text); min-height: 100vh; padding: 28px 20px 48px;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; }
+    header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+    header h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; }
+    header .mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(135deg, #a78bfa, #7c3aed);
+      display: inline-flex; align-items: center; justify-content: center; color: #fff;
+      box-shadow: 0 4px 14px rgba(124,58,237,.3);
+    }
+    header .spacer { flex: 1; }
+    .hint { font-size: .82rem; color: var(--text-2); margin-bottom: 16px; line-height: 1.6; }
+    .hint code { background: var(--accent-soft); padding: 1px 6px; border-radius: 5px; font-size: .78rem; }
+
+    .btn {
+      padding: 9px 18px; border-radius: 9px; border: none; cursor: pointer;
+      background: var(--accent); color: #fff; font: 600 .86rem/1 inherit; font-family: inherit;
+      transition: background .15s;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.ghost { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
+    .btn.ghost:hover { background: var(--accent-soft); }
+    .btn.danger { background: transparent; color: var(--err); border: 1.5px solid var(--err); }
+    .btn.danger:hover { background: var(--err-bg); }
+    .btn.small { padding: 5px 12px; font-size: .78rem; }
+
+    /* form */
+    .ep-form {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 20px; margin-bottom: 20px;
+    }
+    .form-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .field { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 120px; }
+    .field.narrow { flex: 0 0 110px; }
+    label { font-size: .72rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--text-2); }
+    select, input, textarea {
+      border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; outline: none;
+      font: 600 .88rem/1.4 inherit; font-family: inherit; color: var(--text); background: #fff;
+    }
+    textarea.code {
+      font: 13px/1.6 ui-monospace, "SF Mono", Menlo, monospace; font-weight: 400;
+      width: 100%; min-height: 120px; resize: vertical;
+    }
+    select:focus, input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(124,58,237,.15); }
+    .tpl-hint { font-size: .74rem; color: var(--text-2); margin-top: -6px; margin-bottom: 12px; line-height: 1.7; }
+    .tpl-hint code { background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; }
+
+    /* endpoint kartları */
+    .ep-list { display: flex; flex-direction: column; gap: 12px; }
+    .ep-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 16px 18px;
+    }
+    .ep-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .method-badge {
+      font: 800 11px/1 ui-monospace, Menlo, monospace; padding: 5px 10px; border-radius: 6px; color: #fff;
+    }
+    .m-GET { background: var(--get); } .m-POST { background: var(--post); }
+    .m-PUT { background: var(--put); } .m-PATCH { background: var(--patch); } .m-DELETE { background: var(--delete); }
+    .ep-path { font: 700 13px/1 ui-monospace, Menlo, monospace; color: var(--text); }
+    .ep-name { font-size: .82rem; color: var(--text-2); }
+    .status-code { font: 800 11px/1 ui-monospace, Menlo, monospace; padding: 4px 9px; border-radius: 6px; background: #f1f5f9; color: var(--text-2); }
+    .status-code.s2 { background: var(--ok-bg); color: var(--ok); }
+    .status-code.s4, .status-code.s5 { background: var(--err-bg); color: var(--err); }
+    .ep-url {
+      display: flex; align-items: center; gap: 8px; margin-top: 10px;
+      background: #fafbfc; border: 1px dashed var(--border); border-radius: 8px; padding: 8px 12px;
+      font: 600 12px/1 ui-monospace, Menlo, monospace; color: var(--text-2); overflow-x: auto;
+    }
+    .ep-url button { margin-left: auto; flex: none; }
+    .ep-meta { display: flex; gap: 10px; margin-top: 10px; font-size: .74rem; color: var(--text-2); flex-wrap: wrap; }
+    .ep-meta .hit { background: var(--accent-soft); color: var(--accent); font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .ep-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    .empty { text-align: center; color: var(--text-2); padding: 60px 0; border: 1.5px dashed var(--border); border-radius: var(--radius); }
+    .preview {
+      margin-top: 12px; background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 12px 14px;
+      font: 12px/1.6 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; display: none;
+    }
+    .preview.show { display: block; }
+
+    .msg { margin-top: 12px; font-size: .8rem; font-weight: 700; padding: 8px 12px; border-radius: 8px; display: none; }
+    .msg.ok { display: block; color: var(--ok); background: var(--ok-bg); }
+    .msg.err { display: block; color: var(--err); background: var(--err-bg); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="mark">🧪</span>
+      <h1>Mock API</h1>
+      <div class="spacer"></div>
+      <button class="btn" id="addBtn">+ Endpoint Ekle</button>
+    </header>
+
+    <p class="hint">
+      Frontend'in beklediği API'leri burada tanımla, gerçek backend gelene kadar bu adresleri kullan.
+      Body'de <code>{{id}}</code>, <code>{{int 1-100}}</code>, <code>{{name}}</code>, <code>{{date}}</code>,
+      <code>{{bool}}</code> şablonları her istekte yeniden üretilir; dizinin sonuna <code>{{x5}}</code> yazarsan 5 kopya döner.
+    </p>
+
+    <!-- Yeni endpoint formu -->
+    <div class="ep-form" id="form" style="display:none">
+      <div class="form-row">
+        <div class="field narrow">
+          <label>Method</label>
+          <select id="fMethod">
+            <option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Path</label>
+          <input id="fPath" placeholder="users/1" />
+        </div>
+        <div class="field">
+          <label>Ad (opsiyonel)</label>
+          <input id="fName" placeholder="Kullanıcı detayı" />
+        </div>
+        <div class="field narrow">
+          <label>Status</label>
+          <select id="fStatus">
+            <option>200</option><option>201</option><option>204</option><option>400</option>
+            <option>401</option><option>403</option><option>404</option><option>418</option><option>500</option>
+          </select>
+        </div>
+        <div class="field narrow">
+          <label>Delay (ms)</label>
+          <input id="fDelay" type="number" value="0" min="0" max="10000" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Response body (JSON)</label>
+        <textarea id="fBody" class="code" placeholder='{ "id": "{{id}}", "ad": "{{name}}", "puan": {{int 1-100}} }'></textarea>
+      </div>
+      <p class="tpl-hint">
+        Tek nesne: <code>{ "ad": "{{name}}" }</code> · Dizi: <code>["{ \"id\": \"{{id}}\" }{{x10}}"]</code> · Hata senaryosu: status 500 seç.
+      </p>
+      <div class="form-row">
+        <button class="btn" id="saveBtn">Kaydet</button>
+        <button class="btn ghost" id="cancelBtn">İptal</button>
+        <div style="flex:1"></div>
+        <span class="msg" id="formMsg" style="margin-top:0"></span>
+      </div>
+    </div>
+
+    <div class="ep-list" id="list"></div>
+    <div class="empty" id="empty">Henüz endpoint yok — yukarıdaki <b>+ Endpoint Ekle</b> ile ilkini oluştur.</div>
+
+    <!-- ==================== Veri Üretici ==================== -->
+    <div class="ep-form" style="margin-top:32px">
+      <div class="form-row" style="margin-bottom:8px">
+        <h2 style="font-size:1.05rem">🎲 Mock Data Üretici</h2>
+        <div style="flex:1"></div>
+      </div>
+      <p class="hint" style="margin-bottom:14px">
+        Alanları tanımla, kaç satır istediğini seç — test verisi olarak JSON veya CSV kopyala/indir.
+        Aynı satırdaki ad-soyad-eposta tutarlı üretilir.
+      </p>
+
+      <div id="schemaRows"></div>
+      <div class="form-row">
+        <button class="btn ghost small" id="addFieldBtn">+ Alan ekle</button>
+        <div style="flex:1"></div>
+        <div class="field narrow" style="min-width:90px">
+          <label>Satır</label>
+          <input id="genCount" type="number" value="10" min="1" max="1000" style="width:100%" />
+        </div>
+        <div class="field narrow" style="min-width:90px">
+          <label>Format</label>
+          <select id="genFormat">
+            <option value="json">JSON</option>
+            <option value="csv">CSV</option>
+            <option value="ndjson">NDJSON</option>
+          </select>
+        </div>
+        <button class="btn" id="genBtn" style="align-self:flex-end">Üret →</button>
+      </div>
+
+      <div class="ep-actions">
+        <button class="btn ghost small" id="copyGenBtn">📋 Kopyala</button>
+        <button class="btn ghost small" id="dlGenBtn">⬇ İndir</button>
+        <button class="btn ghost small" id="toTemplateBtn">→ Endpoint şablonu yap</button>
+      </div>
+      <pre class="preview" id="genOut"></pre>
+      <span class="msg" id="genMsg"></span>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const BASE = location.pathname.replace(/\/$/, ""); // /apps/mock-api
+    let editId = null;
+
+    function showMsg(el, ok, text) {
+      el.className = "msg " + (ok ? "ok" : "err");
+      el.textContent = text;
+      setTimeout(() => (el.className = "msg"), 3500);
+    }
+
+    async function load() {
+      const res = await fetch(`${BASE}/api/endpoints`);
+      const eps = await res.json();
+      const list = $("list"), empty = $("empty");
+      list.innerHTML = "";
+      empty.style.display = eps.length ? "none" : "block";
+
+      for (const ep of eps) {
+        const mockUrl = `${location.origin}${BASE}/m/${ep.id}${ep.path}`;
+        const card = document.createElement("div");
+        card.className = "ep-card";
+        card.innerHTML = `
+          <div class="ep-head">
+            <span class="method-badge m-${ep.method}">${ep.method}</span>
+            <span class="ep-path">${esc(ep.path)}</span>
+            <span class="ep-name">${esc(ep.name || "")}</span>
+            <div style="flex:1"></div>
+            <span class="status-code s${String(ep.status)[0]}">${ep.status}</span>
+            ${ep.delayMs ? `<span class="status-code">⏱ ${ep.delayMs}ms</span>` : ""}
+          </div>
+          <div class="ep-url">
+            <span>${esc(mockUrl)}</span>
+            <button class="btn ghost small" data-role="copy">Kopyala</button>
+          </div>
+          <div class="ep-meta">
+            ${ep.hitCount ? `<span class="hit">${ep.hitCount} çağrı</span>` : ""}
+            ${ep.lastHit ? `<span>son: ${new Date(ep.lastHit.at).toLocaleString("tr-TR")} (${esc(ep.lastHit.method)})</span>` : ""}
+          </div>
+          <div class="ep-actions">
+            <button class="btn ghost small" data-role="test">Dene →</button>
+            <button class="btn ghost small" data-role="preview">Önizleme</button>
+            <button class="btn ghost small" data-role="edit">Düzenle</button>
+            <button class="btn danger small" data-role="del">Sil</button>
+          </div>
+          <pre class="preview" data-role="prevBox"></pre>`;
+
+        // butonlar
+        card.querySelector('[data-role=copy]').addEventListener("click", async () => {
+          await navigator.clipboard.writeText(mockUrl);
+          showMsg($("formMsg"), true, "URL kopyalandı");
+        });
+        card.querySelector('[data-role=test]').addEventListener("click", async () => {
+          const t0 = performance.now();
+          const r = await fetch(mockUrl, { method: ep.method === "GET" ? "GET" : ep.method });
+          const ms = Math.round(performance.now() - t0);
+          const prevBox = card.querySelector('[data-role=prevBox]');
+          prevBox.classList.add("show");
+          prevBox.textContent = `→ HTTP ${r.status} (${ms}ms)\n` + (await r.text());
+        });
+        card.querySelector('[data-role=preview]').addEventListener("click", async () => {
+          const prevBox = card.querySelector('[data-role=prevBox]');
+          prevBox.classList.toggle("show");
+          if (prevBox.classList.contains("show")) {
+            const r = await fetch(mockUrl);
+            prevBox.textContent = await r.text();
+          }
+        });
+        card.querySelector('[data-role=edit]').addEventListener("click", () => openForm(ep));
+        card.querySelector('[data-role=del]').addEventListener("click", async () => {
+          if (!confirm(`${ep.method} ${ep.path} silinsin mi?`)) return;
+          await fetch(`${BASE}/api/endpoints/${ep.id}`, { method: "DELETE" });
+          load();
+        });
+
+        list.appendChild(card);
+      }
+    }
+
+    function openForm(ep) {
+      editId = ep ? ep.id : null;
+      $("form").style.display = "block";
+      $("fMethod").value = ep ? ep.method : "GET";
+      $("fPath").value = ep ? ep.path.replace(/^\//, "") : "";
+      $("fName").value = ep ? ep.name : "";
+      $("fStatus").value = ep ? ep.status : 200;
+      $("fDelay").value = ep ? ep.delayMs : 0;
+      $("fBody").value = ep ? ep.body : '{ "id": "{{id}}", "ad": "{{name}}" }';
+      $("saveBtn").textContent = editId ? "Güncelle" : "Kaydet";
+      $("fPath").focus();
+    }
+
+    $("addBtn").addEventListener("click", () => openForm(null));
+    $("cancelBtn").addEventListener("click", () => ($("form").style.display = "none"));
+
+    $("saveBtn").addEventListener("click", async () => {
+      const payload = {
+        method: $("fMethod").value,
+        path: $("fPath").value.trim() || "yeni-endpoint",
+        name: $("fName").value.trim(),
+        status: Number($("fStatus").value),
+        delayMs: Number($("fDelay").value) || 0,
+        body: $("fBody").value,
+      };
+      // JSON validasyonu: {{...}} şablon işaretleri ve {{xN}} soneki geçici çıkarılır,
+      // kalan yapı geçerli JSON olmalı (tek nesne ya da dizi-şablonu).
+      const stripped = payload.body
+        .replace(/\{\{[^}]*\}\}/g, "0")      // {{id}}, {{int 1-100}}, {{x3}} -> 0
+        .replace(/"\{\{[^}]*\}\}"/g, '"0"'); // tırnak içinde kalanlar
+      try {
+        const parsed = JSON.parse(stripped);
+        if (Array.isArray(parsed)) {
+          // dizi-şablonu: tek string eleman olmalı
+          const rawArr = JSON.parse(payload.body.replace(/\{\{x(\d+)\}\}/g, "").replace(/\"\{/g, '"{').replace(/\}\"/g, '}"'));
+          if (!Array.isArray(rawArr)) throw 0;
+        }
+      } catch {
+        return showMsg($("formMsg"), false, "Body geçerli JSON değil ({{ }} şablonları dışındaki yapı bozuk)");
+      }
+      const res = await fetch(editId ? `${BASE}/api/endpoints/${editId}` : `${BASE}/api/endpoints`, {
+        method: editId ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const e = await res.json().catch(() => ({}));
+        return showMsg($("formMsg"), false, e.error || "Kaydedilemedi");
+      }
+      $("form").style.display = "none";
+      load();
+    });
+
+    /* ==================== Veri Üretici ==================== */
+    const FIELD_TYPES = [];
+    let schemaFieldCount = 0;
+
+    async function loadFieldTypes() {      const res = await fetch(`${BASE}/api/field-types`);
+      const { types } = await res.json();
+      FIELD_TYPES.push(...types);
+      // başlangıç alanları
+      addSchemaRow("ad", "name");
+      addSchemaRow("soyad", "surname");
+      addSchemaRow("eposta", "email");
+    }
+
+    function typeOptions(sel) {
+      // group'lu optgroup'lu select
+      const groups = {};
+      for (const t of FIELD_TYPES) (groups[t.group] = groups[t.group] || []).push(t);
+      let html = "";
+      for (const [g, list] of Object.entries(groups)) {
+        html += `<optgroup label="${esc(g)}">`;
+        for (const t of list) html += `<option value="${t.type}" ${sel === t.type ? "selected" : ""}>${esc(t.label)}</option>`;
+        html += "</optgroup>";
+      }
+      return html;
+    }
+
+    function addSchemaRow(name, type) {
+      schemaFieldCount++;
+      const row = document.createElement("div");
+      row.className = "form-row schema-row";
+      row.innerHTML = `
+        <input class="s-name" placeholder="alan adı" value="${esc(name || "")}" style="flex:0 0 140px" />
+        <select class="s-type" style="flex:0 0 170px">${typeOptions(type)}</select>
+        <input class="s-opts" placeholder="min-max / seçenekler" style="flex:1" />
+        <button class="btn danger small s-del" title="Kaldır">✕</button>`;
+      row.querySelector(".s-del").addEventListener("click", () => row.remove());
+      $("schemaRows").appendChild(row);
+    }
+
+    $("addFieldBtn").addEventListener("click", () => addSchemaRow("", ""));
+
+    function readSchema() {
+      const schema = {};
+      const errors = [];
+      document.querySelectorAll(".schema-row").forEach((row) => {
+        const name = row.querySelector(".s-name").value.trim();
+        const def = { type: row.querySelector(".s-type").value };
+        const opts = row.querySelector(".s-opts").value.trim();
+        if (!name) return errors.push("Alan adı boş");
+        if (def.type === "int" || def.type === "money") {
+          const m = opts.match(/^(\d+)\s*-\s*(\d+)$/);
+          if (m) { def.min = Number(m[1]); def.max = Number(m[2]); }
+        }
+        if (def.type === "enum") {
+          // virgülle ayrılmış seçenekler
+          const vals = opts.split(",").map((s) => s.trim()).filter(Boolean);
+          if (vals.length) def.values = vals;
+        }
+        if (def.type === "given" && opts) def.value = opts;
+        schema[name] = def;
+      });
+      return { schema, errors };
+    }
+
+    let lastGen = { text: "", format: "json" };
+
+    $("genBtn").addEventListener("click", async () => {
+      const { schema, errors } = readSchema();
+      if (errors.length) return showMsg($("genMsg"), false, errors[0]);
+      if (!Object.keys(schema).length) return showMsg($("genMsg"), false, "En az bir alan ekle");
+
+      const res = await fetch(`${BASE}/api/generate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ schema, count: Number($("genCount").value) || 10, format: $("genFormat").value }),
+      });
+      if (!res.ok) {
+        const e = await res.json().catch(() => ({}));
+        return showMsg($("genMsg"), false, e.error || "Üretilemedi");
+      }
+      const text = await res.text();
+      lastGen = { text, format: $("genFormat").value };
+      const out = $("genOut");
+      out.classList.add("show");
+      // uzun çıktıyı kırp
+      out.textContent = text.length > 20000 ? text.slice(0, 20000) + "\n… (" + text.length.toLocaleString("tr-TR") + " karakter, tamamı kopyala/indir'de)" : text;
+      showMsg($("genMsg"), true, "✓ Üretildi");
+    });
+
+    $("copyGenBtn").addEventListener("click", async () => {
+      if (!lastGen.text) return showMsg($("genMsg"), false, "Önce üret");
+      await navigator.clipboard.writeText(lastGen.text);
+      showMsg($("genMsg"), true, "Panoya kopyalandı");
+    });
+
+    $("dlGenBtn").addEventListener("click", () => {
+      if (!lastGen.text) return showMsg($("genMsg"), false, "Önce üret");
+      const ext = lastGen.format === "csv" ? "csv" : lastGen.format === "ndjson" ? "ndjson" : "json";
+      const blob = new Blob([lastGen.text], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `mock-data-${Date.now()}.${ext}`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    $("toTemplateBtn").addEventListener("click", async () => {
+      const { schema, errors } = readSchema();
+      if (errors.length) return showMsg($("genMsg"), false, errors[0]);
+      const res = await fetch(`${BASE}/api/schema-to-template`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ schema }),
+      });
+      const data = await res.json();
+      if (data.error) return showMsg($("genMsg"), false, data.error);
+      // endpoint formunu aç ve body'ye yaz
+      openForm(null);
+      $("fBody").value = data.template;
+      $("form").scrollIntoView({ behavior: "smooth" });
+      if (data.warning) showMsg($("formMsg"), false, data.warning);
+      else showMsg($("formMsg"), true, "Şablon body'ye yazıldı — path girip kaydet");
+    });
+
+    loadFieldTypes();
+
+    load();
+    setInterval(load, 5000);
+  </script>
+</body>
+</html>

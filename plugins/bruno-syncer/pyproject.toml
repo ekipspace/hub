@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=42", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bruno-syncer"
+version = "0.1.0"
+description = "Sync Swagger/OpenAPI specs with Bruno API collections"
+requires-python = ">=3.9"
+dependencies = [
+    "click>=8.1",
+    "pyyaml>=6.0",
+    "requests>=2.28",
+    "fastapi>=0.100",
+    "uvicorn>=0.22",
+    "python-multipart>=0.0.9",
+]
+
+[project.scripts]
+bruno-syncer = "bruno_syncer.cli:main"
+bruno-syncer-ui = "bruno_syncer.server:start"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["bruno_syncer*"]

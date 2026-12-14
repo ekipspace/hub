@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dev Toolbox — POC Hub</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #f6f7fb; --surface: #ffffff; --border: #e5e8f0;
+      --text: #14213d; --text-2: #5a6478; --accent: #4f46e5; --accent-hover: #4338ca;
+      --ok: #059669; --ok-bg: #ecfdf5; --err: #b91c1c; --err-bg: #fde8e8;
+      --radius: 12px; --shadow: 0 1px 2px rgba(20,33,61,.06), 0 8px 24px rgba(20,33,61,.07);
+    }
+    body {
+      font-family: ui-rounded, "SF Pro Rounded", -apple-system, "Segoe UI", sans-serif;
+      background: radial-gradient(1000px 400px at 90% -10%, rgba(79,70,229,.09), transparent 60%), var(--bg);
+      color: var(--text); min-height: 100vh; padding: 28px 20px 48px;
+    }
+    .wrap { max-width: 880px; margin: 0 auto; }
+    header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+    header h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; }
+    header .mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(135deg, #818cf8, #4f46e5);
+      display: inline-flex; align-items: center; justify-content: center;
+      color: #fff; box-shadow: 0 4px 14px rgba(79,70,229,.3);
+    }
+
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+    .tab {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text-2);
+      padding: 8px 16px; border-radius: 9px; cursor: pointer;
+      font: 600 .84rem/1 inherit; font-family: inherit; transition: all .12s;
+    }
+    .tab:hover { border-color: var(--accent); color: var(--accent); }
+    .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .panel { display: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; }
+    .panel.show { display: block; animation: pop .15s ease; }
+    @keyframes pop { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; } }
+
+    textarea {
+      width: 100%; min-height: 130px; resize: vertical; border: 1px solid var(--border);
+      border-radius: 9px; padding: 10px 12px; outline: none;
+      font: 13px/1.6 ui-monospace, "SF Mono", Menlo, monospace; color: var(--text);
+    }
+    textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(79,70,229,.15); }
+    input[type=text], input[type=number] {
+      width: 100%; border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px;
+      outline: none; font: 600 .9rem/1.4 inherit; font-family: inherit; color: var(--text);
+    }
+    input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(79,70,229,.15); }
+    .row { display: flex; gap: 10px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
+    .btn {
+      padding: 9px 18px; border-radius: 9px; border: none; cursor: pointer;
+      background: var(--accent); color: #fff; font-weight: 600; font-size: .86rem; font-family: inherit;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.ghost { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
+    .btn.ghost:hover { background: #eef2ff; }
+    .out {
+      margin-top: 12px; padding: 12px 14px; border-radius: 9px; border: 1px solid var(--border);
+      background: #fafbfc; font: 13px/1.6 ui-monospace, "SF Mono", Menlo, monospace;
+      white-space: pre-wrap; word-break: break-all; min-height: 20px; color: var(--text);
+    }
+    .msg { margin-top: 10px; font-size: .8rem; font-weight: 700; padding: 8px 12px; border-radius: 8px; display: none; }
+    .msg.ok { display: block; color: var(--ok); background: var(--ok-bg); }
+    .msg.err { display: block; color: var(--err); background: var(--err-bg); }
+    label.field { display: block; font-size: .75rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--text-2); margin: 14px 0 6px; }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .kv { font-size: .82rem; padding: 6px 0; border-bottom: 1px dashed var(--border); }
+    .kv b { font-family: ui-monospace, Menlo, monospace; color: var(--accent-hover); }
+    @media (max-width: 700px) { .pair { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="mark">🧰</span>
+      <h1>Dev Toolbox</h1>
+    </header>
+
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-t="json">JSON</button>
+      <button class="tab" data-t="xml">XML</button>
+      <button class="tab" data-t="b64">Base64 / URL</button>
+      <button class="tab" data-t="jwt">JWT Decode</button>
+      <button class="tab" data-t="hash">SHA-256</button>
+      <button class="tab" data-t="uuid">UUID</button>
+      <button class="tab" data-t="ts">Timestamp</button>
+    </div>
+
+    <!-- JSON -->
+    <div class="panel show" data-p="json">
+      <label class="field">JSON girdi</label>
+      <textarea id="jsonIn" placeholder='{"sıkışık":"json", "formatlanacak":true}' spellcheck="false"></textarea>
+      <div class="row">
+        <button class="btn" data-json="pretty">Biçimlendir (2 boşluk)</button>
+        <button class="btn ghost" data-json="min">Sıkıştır</button>
+        <button class="btn ghost" data-json="validate">Doğrula</button>
+      </div>
+      <div class="msg" id="jsonMsg"></div>
+      <label class="field">Çıktı</label>
+      <div class="out" id="jsonOut">—</div>
+    </div>
+
+    <!-- XML -->
+    <div class="panel" data-p="xml">
+      <label class="field">XML girdi</label>
+      <textarea id="xmlIn" placeholder="<root><item>değer</item></root>" spellcheck="false"></textarea>
+      <div class="row">
+        <button class="btn" data-xml="pretty">Biçimlendir</button>
+        <button class="btn ghost" data-xml="validate">Doğrula</button>
+      </div>
+      <div class="msg" id="xmlMsg"></div>
+      <label class="field">Çıktı</label>
+      <div class="out" id="xmlOut">—</div>
+    </div>
+
+    <!-- Base64 / URL -->
+    <div class="panel" data-p="b64">
+      <label class="field">Metin</label>
+      <textarea id="b64In" spellcheck="false"></textarea>
+      <div class="row">
+        <button class="btn" data-b64="enc64">Base64 Kodla →</button>
+        <button class="btn" data-b64="dec64">Base64 Çöz →</button>
+        <button class="btn ghost" data-b64="encUrl">URL Encode</button>
+        <button class="btn ghost" data-b64="decUrl">URL Decode</button>
+      </div>
+      <div class="msg" id="b64Msg"></div>
+      <label class="field">Çıktı</label>
+      <div class="out" id="b64Out">—</div>
+    </div>
+
+    <!-- JWT -->
+    <div class="panel" data-p="jwt">
+      <label class="field">JWT token (sadece decode — imza DOĞRULANMAZ)</label>
+      <textarea id="jwtIn" placeholder="eyJhbGciOi..." spellcheck="false"></textarea>
+      <div class="row"><button class="btn" id="jwtBtn">Decode</button></div>
+      <div class="msg" id="jwtMsg"></div>
+      <div id="jwtOut"></div>
+    </div>
+
+    <!-- SHA-256 -->
+    <div class="panel" data-p="hash">
+      <label class="field">Metin</label>
+      <textarea id="hashIn" spellcheck="false"></textarea>
+      <div class="row"><button class="btn" id="hashBtn">SHA-256 Hesapla</button></div>
+      <label class="field">Hash (hex)</label>
+      <div class="out" id="hashOut">—</div>
+    </div>
+
+    <!-- UUID -->
+    <div class="panel" data-p="uuid">
+      <div class="row"><button class="btn" id="uuidBtn">UUID Oluştur</button><button class="btn ghost" id="uuidMulti">10 adet</button></div>
+      <label class="field">Çıktı</label>
+      <div class="out" id="uuidOut">—</div>
+    </div>
+
+    <!-- Timestamp -->
+    <div class="panel" data-p="ts">
+      <div class="pair">
+        <div>
+          <label class="field">Unix timestamp (saniye/ms) → tarih</label>
+          <input type="text" id="tsIn" placeholder="1764576000">
+          <div class="row"><button class="btn" id="tsBtn">Çöz</button></div>
+          <div class="out" id="tsOut">—</div>
+        </div>
+        <div>
+          <label class="field">Şu anki zaman</label>
+          <div class="out" id="tsNow"></div>
+          <div class="row"><button class="btn ghost" id="tsNowBtn">Yenile</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ---------- Sekmeler ---------- */
+    document.getElementById("tabs").addEventListener("click", (e) => {
+      const tab = e.target.closest(".tab");
+      if (!tab) return;
+      document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t === tab));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("show", p.dataset.p === tab.dataset.t));
+    });
+
+    /* ---------- Yardımcılar ---------- */
+    function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+    const $ = (id) => document.getElementById(id);
+
+    /* ---------- JSON ---------- */
+    function jsonRun(op) {
+      const msg = $("jsonMsg"), out = $("jsonOut");
+      msg.className = "msg";
+      try {
+        const obj = JSON.parse($("jsonIn").value);
+        if (op === "validate") { msg.textContent = "✓ Geçerli JSON"; msg.classList.add("ok"); return; }
+        out.textContent = op === "min" ? JSON.stringify(obj) : JSON.stringify(obj, null, 2);
+        msg.textContent = "✓ " + (op === "min" ? "Sıkıştırıldı" : "Biçimlendirildi");
+        msg.classList.add("ok");
+      } catch (e) {
+        msg.textContent = "✗ " + e.message;
+        msg.classList.add("err");
+        out.textContent = "—";
+      }
+    }
+
+    /* ---------- XML ---------- */
+    function formatXML(node, depth) {
+      const pad = "  ".repeat(depth);
+      const attrs = [...node.attributes].map((a) => ` ${a.name}="${esc(a.value)}"`).join("");
+      const elChildren = [...node.childNodes].filter((n) => n.nodeType === 1);
+      const text = [...node.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join("");
+      const open = `&lt;${node.nodeName}${attrs}&gt;`;
+      const close = `&lt;/${node.nodeName}&gt;`;
+      if (!elChildren.length) return `${pad}${open}${esc(text)}${close}`;
+      const inner = elChildren.map((c) => formatXML(c, depth + 1)).join("\n");
+      return `${pad}${open}\n${inner}\n${pad}${close}`;
+    }
+    function xmlRun(op) {
+      const msg = $("xmlMsg"), out = $("xmlOut");
+      msg.className = "msg";
+      try {
+        const text = $("xmlIn").value.trim();
+        if (!text) throw new Error("Girdi boş");
+        const doc = new DOMParser().parseFromString(text, "application/xml");
+        const err = doc.querySelector("parsererror");
+        if (err) throw new Error("Geçersiz XML");
+        if (op === "validate") { msg.textContent = "✓ Geçerli XML"; msg.classList.add("ok"); return; }
+        out.innerHTML = formatXML(doc.documentElement, 0);
+        msg.textContent = "✓ Biçimlendirildi";
+        msg.classList.add("ok");
+      } catch (e) {
+        msg.textContent = "✗ " + e.message;
+        msg.classList.add("err");
+        out.textContent = "—";
+      }
+    }
+
+    /* ---------- Base64 / URL ---------- */
+    function b64Run(op) {
+      const msg = $("b64Msg"), out = $("b64Out"), v = $("b64In").value;
+      msg.className = "msg";
+      try {
+        let r;
+        if (op === "enc64") r = btoa(unescape(encodeURIComponent(v)));
+        else if (op === "dec64") r = decodeURIComponent(escape(atob(v.trim())));
+        else if (op === "encUrl") r = encodeURIComponent(v);
+        else r = decodeURIComponent(v);
+        out.textContent = r;
+        msg.textContent = "✓ Tamam"; msg.classList.add("ok");
+      } catch (e) {
+        msg.textContent = "✗ " + (op === "encUrl" || op === "decUrl" ? "URL dönüşümü başarısız — geçersiz % dizisi olabilir" : "Base64 çözümlemesi başarısız — geçersiz karakter");
+        msg.classList.add("err");
+        out.textContent = "—";
+      }
+    }
+
+    /* ---------- JWT ---------- */
+    function jwtDecode() {
+      const msg = $("jwtMsg"), out = $("jwtOut");
+      msg.className = "msg";
+      out.innerHTML = "";
+      try {
+        const parts = $("jwtIn").value.trim().split(".");
+        if (parts.length < 2) throw new Error("JWT formatı header.payload[.signature] olmalı");
+        const b64url = (s) => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(/_/g, "/")))));
+        const header = b64url(parts[0]);
+        const payload = b64url(parts[1]);
+
+        let expLine = "";
+        if (payload.exp) {
+          const d = new Date(payload.exp * 1000);
+          const expired = d < new Date();
+          expLine = `<div class="kv">exp: <b>${payload.exp}</b> → ${d.toLocaleString("tr-TR")} ${expired ? "⏰ SÜRESI DOLMUŞ" : "✓ geçerli"}</div>`;
+        }
+
+        out.innerHTML =
+          `<label class="field">Header</label><div class="out">${esc(JSON.stringify(header, null, 2))}</div>` +
+          `<label class="field">Payload</label><div class="out">${esc(JSON.stringify(payload, null, 2))}</div>` +
+          expLine;
+        msg.textContent = "✓ Decode edildi (imza doğrulanmadı)"; msg.classList.add("ok");
+      } catch (e) {
+        msg.textContent = "✗ " + e.message;
+        msg.classList.add("err");
+      }
+    }
+
+    /* ---------- SHA-256 (native WebCrypto) ---------- */
+    async function sha256() {
+      const data = new TextEncoder().encode($("hashIn").value);
+      const digest = await crypto.subtle.digest("SHA-256", data);
+      const hex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+      $("hashOut").textContent = hex;
+    }
+
+    /* ---------- UUID ---------- */
+    function uuid(multi) {
+      const gen = () =>
+        crypto.randomUUID
+          ? crypto.randomUUID()
+          : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+              const r = (Math.random() * 16) | 0;
+              return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+            });
+      $("uuidOut").textContent = multi ? Array.from({ length: 10 }, gen).join("\n") : gen();
+    }
+
+    /* ---------- Timestamp ---------- */
+    function tsRun() {
+      const v = $("tsIn").value.trim();
+      if (!v) return;
+      let n = Number(v);
+      if (isNaN(n)) { $("tsOut").textContent = "✗ Sayı değil"; return; }
+      if (v.length >= 13) n = Math.floor(n / 1000); // ms -> s
+      const d = new Date(n * 1000);
+      $("tsOut").textContent = isNaN(d.getTime())
+        ? "✗ Geçersiz timestamp"
+        : d.toLocaleString("tr-TR", { dateStyle: "full", timeStyle: "medium" });
+    }
+    function tsNow() {
+      const now = new Date();
+      $("tsNow").textContent =
+        `${Math.floor(now.getTime() / 1000)} (unix saniye)\n${now.toLocaleString("tr-TR", { dateStyle: "full", timeStyle: "medium" })}`;
+    }
+
+    /* ---------- Olay bağlama ---------- */
+    document.querySelectorAll("[data-json]").forEach((b) => b.addEventListener("click", () => jsonRun(b.dataset.json)));
+    document.querySelectorAll("[data-xml]").forEach((b) => b.addEventListener("click", () => xmlRun(b.dataset.xml)));
+    document.querySelectorAll("[data-b64]").forEach((b) => b.addEventListener("click", () => b64Run(b.dataset.b64)));
+    $("jwtBtn").addEventListener("click", jwtDecode);
+    $("hashBtn").addEventListener("click", sha256);
+    $("uuidBtn").addEventListener("click", () => uuid(false));
+    $("uuidMulti").addEventListener("click", () => uuid(true));
+    $("tsBtn").addEventListener("click", tsRun);
+    $("tsNowBtn").addEventListener("click", tsNow);
+    tsNow();
+    setInterval(tsNow, 1000); // canlı saat
+  </script>
+</body>
+</html>
