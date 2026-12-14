@@ -27,6 +27,12 @@ _static_dir = Path(__file__).parent / "static"
 _static_dir.mkdir(exist_ok=True)
 app.mount("/static", StaticFiles(directory=str(_static_dir)), name="static")
 
+# Hub'ın ortak tasarım sistemi (hub.css, ikonlar, fontlar). Arayüz hub altında açıldığında
+# /assets isteğini hub karşılar; sunucu tek başına çalışırken (ör. :4102) buradan verilir.
+_hub_assets_dir = Path(__file__).resolve().parents[3] / "public" / "assets"
+if _hub_assets_dir.is_dir():
+    app.mount("/assets", StaticFiles(directory=str(_hub_assets_dir)), name="hub-assets")
+
 
 @app.get("/", response_class=HTMLResponse)
 async def index():
@@ -76,7 +82,7 @@ async def pick_directory():
         return JSONResponse({"ok": False, "error": str(exc)}, status_code=500)
 
 
-
+@app.post("/api/preview")
 async def preview(
     swagger_url: Optional[str] = Form(None),
     swagger_file: Optional[UploadFile] = File(None),

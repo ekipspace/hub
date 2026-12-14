@@ -9,6 +9,9 @@ const crypto = require("crypto");
 
 const PORT = process.env.PORT || 4103;
 const PUBLIC_DIR = path.join(__dirname, "public");
+/* Hub'ın ortak tasarım sistemi (hub.css, ikonlar, fontlar). Panel hub altında açıldığında
+   /assets/* isteğini hub karşılar; `node server.js` ile tek başına çalışırken bu sunucu verir. */
+const HUB_ASSETS_DIR = path.join(__dirname, "..", "..", "public", "assets");
 
 /* ---------- Endpoint store ---------- */
 // id -> { id, name, method, path, status, delayMs, body (string), latencyHistory }
@@ -22,6 +25,8 @@ const MIME = {
   ".svg": "image/svg+xml",
   ".png": "image/png",
   ".ico": "image/x-icon",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
 };
 
 function send(res, code, body, type = "application/json", extra = {}) {
@@ -99,6 +104,8 @@ function genParagraph(sentences = 3) {
    opts: { min, max, values (enum), from, to (tarih) } */
 function genValue(type, opts = {}, ctx = {}) {
   switch (type) {
+    // {{id}}: panelin ve varsayılan body'nin önerdiği şablon; kısa rastgele kimlik
+    case "id": return crypto.randomBytes(4).toString("hex");
     case "name": return ctx._name || (ctx._name = rnd(NAMES));
     case "surname": return ctx._surname || (ctx._surname = rnd(SURNAMES));
     case "fullname": {
@@ -297,8 +304,33 @@ const server = http.createServer(async (req, res) => {
       .map(([k]) => k);
     return send(res, 200, JSON.stringify({
       template: schemaToTemplate(schema),
-      warning: unsupported.length ? `Şu alanlar şablonda üretilemez (endpoint yanlış değer döner): ${unsupported.join(", ")} — bunun yerine 'Veri Üret' panelini kullan` : null,
+      warning: unsupported.length ? `Şu alanlar şablonda üretilemez (endpoint yanlış değer döner): ${unsupported.join(", ")}. Bu alanlar için Mock data üreticinin çıktısını kullan.` : null,
     }));
+  }
+
+  /* Ortak tasarım sistemi: /assets/* (salt okunur; sadece tek başına çalışmada kullanılır) */
+  if (pathname.startsWith("/assets/")) {
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      return send(res, 405, JSON.stringify({ error: "method not allowed" }), "application/json", { Allow: "GET, HEAD" });
+    }
+    let rel;
+    try { rel = decodeURIComponent(pathname.slice("/assets/".length)); }
+    catch { return send(res, 400, JSON.stringify({ error: "bad path" })); }
+    const filePath = path.join(HUB_ASSETS_DIR, rel);
+    // dizin dışına çıkma (../) ve NUL baytı engeli
+    if (rel.includes("\0") || (filePath !== HUB_ASSETS_DIR && !filePath.startsWith(HUB_ASSETS_DIR + path.sep))) {
+      return send(res, 403, JSON.stringify({ error: "forbidden" }));
+    }
+    return fs.stat(filePath, (err, stat) => {
+      if (err || !stat.isFile()) return send(res, 404, JSON.stringify({ error: "not found" }));
+      res.writeHead(200, {
+        "Content-Type": MIME[path.extname(filePath).toLowerCase()] || "application/octet-stream",
+        "Content-Length": stat.size,
+        "Cache-Control": "public, max-age=300",
+      });
+      if (req.method === "HEAD") return res.end();
+      fs.createReadStream(filePath).pipe(res);
+    });
   }
 
   /* Statik frontend (yönetim paneli) */
