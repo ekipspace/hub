@@ -1,5 +1,13 @@
 node_modules
 **/node_modules
-**/dist
 .DS_Store
 *.log
+
+# `dist` bilerek ignore EDİLMİYOR: text-diff / dev-toolbox gibi build adımı
+# olmayan pluginlerin dist/ klasörü elle yazılıp git'e commit edilen kaynaktır.
+# Build'li pluginlerin (retro-board) dist'i zaten stage 1'de --force ile
+# yeniden üretilir; context'e eski bir kopyanın girmesi zararsızdır.
+
+# Lokal Python ortamı image'a taşınmaz; venv image içinde kurulur (Dockerfile).
+**/.venv
+**/__pycache__
