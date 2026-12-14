@@ -16,7 +16,9 @@ pipeline {
 
     stage("Docker build") {
       steps {
-        sh "docker build -t $REGISTRY/$IMAGE_NAME:${env.BUILD_NUMBER} ."
+        // SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY Jenkins ortamında tanımlıysa image'a geçer
+        // (Gamehub canlı modda derlenir); tanımlı değilse docker bu argümanları yok sayar.
+        sh "docker build --build-arg SUPABASE_URL --build-arg SUPABASE_PUBLISHABLE_KEY -t $REGISTRY/$IMAGE_NAME:${env.BUILD_NUMBER} ."
       }
     }
 

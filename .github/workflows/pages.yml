@@ -20,21 +20,23 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Supabase ayarı (README, "Supabase"): ikisi de tarayıcıya giden, gizli olmayan değerlerdir.
+    # Tanımlı değillerse site tek cihaz modunda derlenir. İki derleme adımı da aynı ayarı görmeli:
+    # Gamehub ayarı derlemesine gömer, katalog ise hub-config.json'a yazar.
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      # Build adımı olan plugin frontend'lerini kaynaktan derle (commit'li dist'e güvenme)
+      # Build adımı olan plugin frontend'lerini kaynaktan derle (commit'li dist'e güvenme).
+      # Dış kaynaklı pluginler (Gamehub) plugins.json'daki commit'ten çekilir.
       - name: Build plugin frontends
         run: node scripts/build-plugins.js --force
-      # Supabase ayarı (README, "Supabase"): ikisi de tarayıcıya giden, gizli olmayan değerlerdir.
-      # Tanımlı değillerse site bugünkü gibi tek cihaz modunda derlenir.
       - name: Build static site
         run: node scripts/build-pages.js
-        env:
-          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

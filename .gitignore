@@ -2,6 +2,9 @@
 node_modules
 /dist
 
+# Dış kaynaklı pluginler: kodu kendi reposunda yaşar, build sırasında çekilir (plugins.json "source")
+/plugins/gamehub/
+
 
 # env files
 .env

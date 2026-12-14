@@ -19,6 +19,7 @@ const path = require("path");
 
 const { Registry } = require("../src/registry");
 const { withReturnLink } = require("../src/return-link");
+const { supabaseConfig } = require("./supabase-env");
 
 const ROOT = path.resolve(__dirname, "..");
 const outArg = process.argv.indexOf("--out");
@@ -45,43 +46,22 @@ function pagesMode(plugin) {
 
 /* Kopyalanan HTML'lere, ortak kabuğu kullanmıyorlarsa hub'a dönüş bağlantısı eklenir
    (tam hub'da src/index.js aynı işi istek anında yapar). */
-function addReturnLinks(dir) {
+function addReturnLinks(dir, options) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) addReturnLinks(full);
+    if (entry.isDirectory()) addReturnLinks(full, options);
     else if (entry.name.endsWith(".html")) {
       const html = fs.readFileSync(full, "utf8");
-      const next = withReturnLink(html, "../../");
+      const next = withReturnLink(html, "../../", options);
       if (next !== html) fs.writeFileSync(full, next);
     }
   }
 }
 
 /* Ortak ayar: dist/assets/hub-config.json. Statik kopyada sunucu işini Supabase görür
-   (README, "Supabase"); adres ve yayınlanabilir anahtar derleme ortamından gelir:
-     SUPABASE_URL              https://<proje>.supabase.co
-     SUPABASE_PUBLISHABLE_KEY  sb_publishable_... (ya da eski "anon" anahtarı)
-   İkisi de tarayıcıya gider ve gizli değildir; veriyi veritabanındaki kurallar korur.
-   Gizli anahtar (sb_secret_..., service_role) buraya konursa derleme durur.
-   Değişkenler yoksa dosya boş kalır ve pluginler tek cihaz modunda çalışır. */
-function supabaseConfig() {
-  const url = (process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
-  const key = (process.env.SUPABASE_PUBLISHABLE_KEY || "").trim();
-  if (!url && !key) return null;
-  if (!url || !key) throw new Error("SUPABASE_URL ve SUPABASE_PUBLISHABLE_KEY birlikte verilmeli");
-  if (!/^https?:\/\/[^/\s]+$/.test(url)) throw new Error(`SUPABASE_URL geçersiz: ${url}`);
-  let role = "";
-  try {
-    role = JSON.parse(Buffer.from(key.split(".")[1], "base64url").toString("utf8")).role || "";
-  } catch {
-    // JWT değil: yeni biçimli anahtar
-  }
-  if (key.startsWith("sb_secret_") || role === "service_role") {
-    throw new Error("SUPABASE_PUBLISHABLE_KEY gizli bir anahtar içeriyor; yayınlanabilir (publishable/anon) anahtarı ver");
-  }
-  return { url, key };
-}
-
+   (README, "Supabase"); adres ve yayınlanabilir anahtar derleme ortamından gelir
+   (scripts/supabase-env.js). Değişkenler yoksa dosya boş kalır ve pluginler tek cihaz
+   modunda çalışır. */
 const supabase = supabaseConfig();
 fs.writeFileSync(
   path.join(OUT, "assets", "hub-config.json"),
@@ -104,9 +84,22 @@ for (const plugin of Object.values(registry.all())) {
     if (!fs.existsSync(path.join(plugin.dist, "index.html"))) {
       throw new Error(`${plugin.id}: ${path.relative(ROOT, plugin.dist)}/index.html yok. Önce: node scripts/build-plugins.js`);
     }
+    /* Ayarını derlemeye gömen plugin (plugins.json "build.supabase"): katalog "Canlı" derken
+       plugin tek cihaz modunda kalmasın. build-plugins.js hangi ayarla derlediğini yazar. */
+    if (plugin.build && plugin.build.supabase) {
+      let built;
+      try {
+        built = JSON.parse(fs.readFileSync(path.join(plugin.dist, "hub-build.json"), "utf8")).supabase;
+      } catch {
+        built = undefined;
+      }
+      if (built !== (supabase ? supabase.url : null)) {
+        throw new Error(`${plugin.id}: farklı bir Supabase ayarıyla derlenmiş (${built || "ayarsız"}). Aynı ortam değişkenleriyle önce: node scripts/build-plugins.js`);
+      }
+    }
     const target = path.join(OUT, "apps", plugin.id);
     fs.cpSync(plugin.dist, target, { recursive: true });
-    addReturnLinks(target);
+    addReturnLinks(target, { homeOnly: plugin.returnLink === "home" });
   }
   list.push({
     id: plugin.id,
