@@ -3,296 +3,495 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dev Toolbox — POC Hub</title>
+  <title>Dev Toolbox · POC Hub</title>
+  <meta name="description" content="JSON, XML, Base64, URL, JWT, SHA-256, UUID ve timestamp araçları. Hepsi tarayıcıda çalışır.">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/hub.css">
   <style>
-    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-    :root {
-      --bg: #f6f7fb; --surface: #ffffff; --border: #e5e8f0;
-      --text: #14213d; --text-2: #5a6478; --accent: #4f46e5; --accent-hover: #4338ca;
-      --ok: #059669; --ok-bg: #ecfdf5; --err: #b91c1c; --err-bg: #fde8e8;
-      --radius: 12px; --shadow: 0 1px 2px rgba(20,33,61,.06), 0 8px 24px rgba(20,33,61,.07);
-    }
-    body {
-      font-family: ui-rounded, "SF Pro Rounded", -apple-system, "Segoe UI", sans-serif;
-      background: radial-gradient(1000px 400px at 90% -10%, rgba(79,70,229,.09), transparent 60%), var(--bg);
-      color: var(--text); min-height: 100vh; padding: 28px 20px 48px;
-    }
-    .wrap { max-width: 880px; margin: 0 auto; }
-    header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
-    header h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; }
-    header .mark {
-      width: 34px; height: 34px; border-radius: 9px;
-      background: linear-gradient(135deg, #818cf8, #4f46e5);
-      display: inline-flex; align-items: center; justify-content: center;
-      color: #fff; box-shadow: 0 4px 14px rgba(79,70,229,.3);
-    }
+    .toolbox .tabs { padding: 0 var(--s3); }
+    .toolbox .tab:focus-visible { outline-offset: -2px; border-radius: var(--r-sm); } /* kart taşanı kırptığı için halka içeride */
+    .panel { padding: var(--s5); }
 
-    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
-    .tab {
-      border: 1px solid var(--border); background: var(--surface); color: var(--text-2);
-      padding: 8px 16px; border-radius: 9px; cursor: pointer;
-      font: 600 .84rem/1 inherit; font-family: inherit; transition: all .12s;
+    /* girdi solda, çıktı sağda; dar ekranda alt alta */
+    .tool {
+      display: grid; gap: var(--s3) var(--s5);
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      grid-template-areas: "in out" "act out";
     }
-    .tab:hover { border-color: var(--accent); color: var(--accent); }
-    .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .tool--pair { grid-template-rows: auto; grid-template-areas: "in out"; }
+    .tool--stack, .tool--single { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
+    .tool--stack { grid-template-areas: "in" "act" "out"; }
+    .tool--single { grid-template-areas: "act" "out"; }
+    .tool__in { grid-area: in; }
+    .tool__act { grid-area: act; align-self: start; }
+    .tool__out { grid-area: out; }
+    .tool__head { display: flex; align-items: center; gap: var(--s3); min-height: 30px; }
+    .tool__head .btn { margin-left: auto; }
+    .tool__head .btn + .btn { margin-left: 0; }
+    .tool__in .textarea { display: block; height: 280px; min-height: 120px; }
+    .tool__in--short .textarea { height: 160px; }
 
-    .panel { display: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; }
-    .panel.show { display: block; animation: pop .15s ease; }
-    @keyframes pop { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; } }
+    .out { min-height: 44px; max-height: 60vh; }
+    .tool--fill .out { flex: 1; }
+    .out.is-empty { color: var(--muted); font-family: var(--font); font-size: 14px; }
+    .jwt-out { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+    .jwt-out .tool__head:not(:first-child) { margin-top: var(--s2); }
+    .jwt-out .note { margin-top: var(--s2); }
+    .jwt-out .note .icon { margin-top: 2px; }
 
-    textarea {
-      width: 100%; min-height: 130px; resize: vertical; border: 1px solid var(--border);
-      border-radius: 9px; padding: 10px 12px; outline: none;
-      font: 13px/1.6 ui-monospace, "SF Mono", Menlo, monospace; color: var(--text);
+    .ts-row { display: flex; gap: var(--s2); }
+    .ts-row .input { flex: 1; }
+
+    @media (max-width: 800px) {
+      .panel { padding: var(--s4); }
+      .toolbox .tabs { padding: 0 var(--s1); }
+      .toolbox .tab { padding: 0 10px; }
+      .tool { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "in" "act" "out"; }
+      .tool--pair { grid-template-areas: "in" "out"; }
+      .tool--single { grid-template-areas: "act" "out"; }
+      .tool__in .textarea { height: 168px; }
+      .tool__in + .tool__out, .tool__act + .tool__out { margin-top: var(--s2); }
+      .out { max-height: none; }
     }
-    textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(79,70,229,.15); }
-    input[type=text], input[type=number] {
-      width: 100%; border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px;
-      outline: none; font: 600 .9rem/1.4 inherit; font-family: inherit; color: var(--text);
-    }
-    input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(79,70,229,.15); }
-    .row { display: flex; gap: 10px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
-    .btn {
-      padding: 9px 18px; border-radius: 9px; border: none; cursor: pointer;
-      background: var(--accent); color: #fff; font-weight: 600; font-size: .86rem; font-family: inherit;
-    }
-    .btn:hover { background: var(--accent-hover); }
-    .btn.ghost { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
-    .btn.ghost:hover { background: #eef2ff; }
-    .out {
-      margin-top: 12px; padding: 12px 14px; border-radius: 9px; border: 1px solid var(--border);
-      background: #fafbfc; font: 13px/1.6 ui-monospace, "SF Mono", Menlo, monospace;
-      white-space: pre-wrap; word-break: break-all; min-height: 20px; color: var(--text);
-    }
-    .msg { margin-top: 10px; font-size: .8rem; font-weight: 700; padding: 8px 12px; border-radius: 8px; display: none; }
-    .msg.ok { display: block; color: var(--ok); background: var(--ok-bg); }
-    .msg.err { display: block; color: var(--err); background: var(--err-bg); }
-    label.field { display: block; font-size: .75rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--text-2); margin: 14px 0 6px; }
-    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .kv { font-size: .82rem; padding: 6px 0; border-bottom: 1px dashed var(--border); }
-    .kv b { font-family: ui-monospace, Menlo, monospace; color: var(--accent-hover); }
-    @media (max-width: 700px) { .pair { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <span class="mark">🧰</span>
-      <h1>Dev Toolbox</h1>
-    </header>
-
-    <div class="tabs" id="tabs">
-      <button class="tab active" data-t="json">JSON</button>
-      <button class="tab" data-t="xml">XML</button>
-      <button class="tab" data-t="b64">Base64 / URL</button>
-      <button class="tab" data-t="jwt">JWT Decode</button>
-      <button class="tab" data-t="hash">SHA-256</button>
-      <button class="tab" data-t="uuid">UUID</button>
-      <button class="tab" data-t="ts">Timestamp</button>
+  <header class="hub-bar">
+    <div class="hub-bar__in">
+      <nav class="hub-crumb" aria-label="Konum">
+        <a class="hub-home" href="../../" title="POC Hub kataloğuna dön">
+          <span class="hub-mark"><svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#hub"/></svg></span>
+          <span>POC Hub</span>
+        </a>
+        <span class="hub-crumb__sep" aria-hidden="true">/</span>
+        <h1 class="hub-title">
+          <span class="icon-tile icon-tile--sm"><svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#dev-toolbox"/></svg></span>
+          Dev Toolbox
+        </h1>
+      </nav>
+      <div class="hub-bar__actions"></div>
     </div>
+  </header>
 
-    <!-- JSON -->
-    <div class="panel show" data-p="json">
-      <label class="field">JSON girdi</label>
-      <textarea id="jsonIn" placeholder='{"sıkışık":"json", "formatlanacak":true}' spellcheck="false"></textarea>
-      <div class="row">
-        <button class="btn" data-json="pretty">Biçimlendir (2 boşluk)</button>
-        <button class="btn ghost" data-json="min">Sıkıştır</button>
-        <button class="btn ghost" data-json="validate">Doğrula</button>
+  <main class="wrap">
+    <div class="card card--flush toolbox">
+      <div class="tabs" id="tabs" role="tablist" aria-label="Araçlar">
+        <button class="tab" type="button" role="tab" id="tab-json" data-t="json" aria-controls="panel-json" aria-selected="true">JSON</button>
+        <button class="tab" type="button" role="tab" id="tab-xml" data-t="xml" aria-controls="panel-xml" aria-selected="false" tabindex="-1">XML</button>
+        <button class="tab" type="button" role="tab" id="tab-b64" data-t="b64" aria-controls="panel-b64" aria-selected="false" tabindex="-1">Base64 / URL</button>
+        <button class="tab" type="button" role="tab" id="tab-jwt" data-t="jwt" aria-controls="panel-jwt" aria-selected="false" tabindex="-1">JWT Decode</button>
+        <button class="tab" type="button" role="tab" id="tab-hash" data-t="hash" aria-controls="panel-hash" aria-selected="false" tabindex="-1">SHA-256</button>
+        <button class="tab" type="button" role="tab" id="tab-uuid" data-t="uuid" aria-controls="panel-uuid" aria-selected="false" tabindex="-1">UUID</button>
+        <button class="tab" type="button" role="tab" id="tab-ts" data-t="ts" aria-controls="panel-ts" aria-selected="false" tabindex="-1">Timestamp</button>
       </div>
-      <div class="msg" id="jsonMsg"></div>
-      <label class="field">Çıktı</label>
-      <div class="out" id="jsonOut">—</div>
-    </div>
 
-    <!-- XML -->
-    <div class="panel" data-p="xml">
-      <label class="field">XML girdi</label>
-      <textarea id="xmlIn" placeholder="<root><item>değer</item></root>" spellcheck="false"></textarea>
-      <div class="row">
-        <button class="btn" data-xml="pretty">Biçimlendir</button>
-        <button class="btn ghost" data-xml="validate">Doğrula</button>
-      </div>
-      <div class="msg" id="xmlMsg"></div>
-      <label class="field">Çıktı</label>
-      <div class="out" id="xmlOut">—</div>
-    </div>
-
-    <!-- Base64 / URL -->
-    <div class="panel" data-p="b64">
-      <label class="field">Metin</label>
-      <textarea id="b64In" spellcheck="false"></textarea>
-      <div class="row">
-        <button class="btn" data-b64="enc64">Base64 Kodla →</button>
-        <button class="btn" data-b64="dec64">Base64 Çöz →</button>
-        <button class="btn ghost" data-b64="encUrl">URL Encode</button>
-        <button class="btn ghost" data-b64="decUrl">URL Decode</button>
-      </div>
-      <div class="msg" id="b64Msg"></div>
-      <label class="field">Çıktı</label>
-      <div class="out" id="b64Out">—</div>
-    </div>
-
-    <!-- JWT -->
-    <div class="panel" data-p="jwt">
-      <label class="field">JWT token (sadece decode — imza DOĞRULANMAZ)</label>
-      <textarea id="jwtIn" placeholder="eyJhbGciOi..." spellcheck="false"></textarea>
-      <div class="row"><button class="btn" id="jwtBtn">Decode</button></div>
-      <div class="msg" id="jwtMsg"></div>
-      <div id="jwtOut"></div>
-    </div>
-
-    <!-- SHA-256 -->
-    <div class="panel" data-p="hash">
-      <label class="field">Metin</label>
-      <textarea id="hashIn" spellcheck="false"></textarea>
-      <div class="row"><button class="btn" id="hashBtn">SHA-256 Hesapla</button></div>
-      <label class="field">Hash (hex)</label>
-      <div class="out" id="hashOut">—</div>
-    </div>
-
-    <!-- UUID -->
-    <div class="panel" data-p="uuid">
-      <div class="row"><button class="btn" id="uuidBtn">UUID Oluştur</button><button class="btn ghost" id="uuidMulti">10 adet</button></div>
-      <label class="field">Çıktı</label>
-      <div class="out" id="uuidOut">—</div>
-    </div>
-
-    <!-- Timestamp -->
-    <div class="panel" data-p="ts">
-      <div class="pair">
-        <div>
-          <label class="field">Unix timestamp (saniye/ms) → tarih</label>
-          <input type="text" id="tsIn" placeholder="1764576000">
-          <div class="row"><button class="btn" id="tsBtn">Çöz</button></div>
-          <div class="out" id="tsOut">—</div>
+      <!-- JSON -->
+      <section class="panel" role="tabpanel" id="panel-json" data-p="json" aria-labelledby="tab-json">
+        <div class="tool tool--fill">
+          <div class="field tool__in">
+            <div class="tool__head"><label class="field__label" for="jsonIn">JSON girdi</label></div>
+            <textarea class="textarea textarea--code" id="jsonIn" placeholder='{"sıkışık":"json", "formatlanacak":true}' spellcheck="false"></textarea>
+          </div>
+          <div class="row tool__act">
+            <button class="btn btn--primary" type="button" data-json="pretty">Biçimlendir (2 boşluk)</button>
+            <button class="btn" type="button" data-json="min">Sıkıştır</button>
+            <button class="btn" type="button" data-json="validate">Doğrula</button>
+          </div>
+          <div class="field tool__out">
+            <div class="tool__head">
+              <span class="field__label" id="jsonOutLabel">Çıktı</span>
+              <span class="status" id="jsonMsg" role="status" hidden></span>
+              <button class="btn btn--sm" type="button" data-copy="jsonOut" disabled><svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#copy"/></svg><span>Kopyala</span></button>
+            </div>
+            <pre class="code out is-empty" id="jsonOut" role="group" aria-labelledby="jsonOutLabel" tabindex="0">Biçimlendirilen ya da sıkıştırılan JSON burada görünür.</pre>
+          </div>
         </div>
-        <div>
-          <label class="field">Şu anki zaman</label>
-          <div class="out" id="tsNow"></div>
-          <div class="row"><button class="btn ghost" id="tsNowBtn">Yenile</button></div>
+      </section>
+
+      <!-- XML -->
+      <section class="panel" role="tabpanel" id="panel-xml" data-p="xml" aria-labelledby="tab-xml" hidden>
+        <div class="tool tool--fill">
+          <div class="field tool__in">
+            <div class="tool__head"><label class="field__label" for="xmlIn">XML girdi</label></div>
+            <textarea class="textarea textarea--code" id="xmlIn" placeholder="<root><item>değer</item></root>" spellcheck="false"></textarea>
+          </div>
+          <div class="row tool__act">
+            <button class="btn btn--primary" type="button" data-xml="pretty">Biçimlendir</button>
+            <button class="btn" type="button" data-xml="validate">Doğrula</button>
+          </div>
+          <div class="field tool__out">
+            <div class="tool__head">
+              <span class="field__label" id="xmlOutLabel">Çıktı</span>
+              <span class="status" id="xmlMsg" role="status" hidden></span>
+              <button class="btn btn--sm" type="button" data-copy="xmlOut" disabled><svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#copy"/></svg><span>Kopyala</span></button>
+            </div>
+            <pre class="code out is-empty" id="xmlOut" role="group" aria-labelledby="xmlOutLabel" tabindex="0">Biçimlendirilen XML burada görünür.</pre>
+          </div>
         </div>
-      </div>
+      </section>
+
+      <!-- Base64 / URL -->
+      <section class="panel" role="tabpanel" id="panel-b64" data-p="b64" aria-labelledby="tab-b64" hidden>
+        <div class="tool tool--fill">
+          <div class="field tool__in">
+            <div class="tool__head"><label class="field__label" for="b64In">Metin</label></div>
+            <textarea class="textarea textarea--code" id="b64In" placeholder="Kodlanacak ya da çözülecek metin" spellcheck="false"></textarea>
+          </div>
+          <div class="row tool__act">
+            <button class="btn btn--primary" type="button" data-b64="enc64">Base64 kodla</button>
+            <button class="btn" type="button" data-b64="dec64">Base64 çöz</button>
+            <button class="btn" type="button" data-b64="encUrl">URL encode</button>
+            <button class="btn" type="button" data-b64="decUrl">URL decode</button>
+          </div>
+          <div class="field tool__out">
+            <div class="tool__head">
+              <span class="field__label" id="b64OutLabel">Çıktı</span>
+              <span class="status" id="b64Msg" role="status" hidden></span>
+              <button class="btn btn--sm" type="button" data-copy="b64Out" disabled><svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#copy"/></svg><span>Kopyala</span></button>
+            </div>
+            <pre class="code out is-empty" id="b64Out" role="group" aria-labelledby="b64OutLabel" tabindex="0">Kodlanan ya da çözülen metin burada görünür.</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- JWT -->
+      <section class="panel" role="tabpanel" id="panel-jwt" data-p="jwt" aria-labelledby="tab-jwt" hidden>
+        <div class="tool tool--fill">
+          <div class="field tool__in">
+            <div class="tool__head"><label class="field__label" for="jwtIn">JWT token</label></div>
+            <textarea class="textarea textarea--code" id="jwtIn" aria-describedby="jwtHint" placeholder="eyJhbGciOi..." spellcheck="false"></textarea>
+            <span class="field__hint" id="jwtHint">Sadece çözer, imza doğrulanmaz.</span>
+          </div>
+          <div class="row tool__act">
+            <button class="btn btn--primary" type="button" id="jwtBtn">Decode</button>
+          </div>
+          <div class="field tool__out">
+            <div class="tool__head">
+              <span class="field__label">Çözülen içerik</span>
+              <span class="status" id="jwtMsg" role="status" hidden></span>
+            </div>
+            <div class="jwt-out" id="jwtOut"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SHA-256 -->
+      <section class="panel" role="tabpanel" id="panel-hash" data-p="hash" aria-labelledby="tab-hash" hidden>
+        <div class="tool tool--stack">
+          <div class="field tool__in tool__in--short">
+            <div class="tool__head"><label class="field__label" for="hashIn">Metin</label></div>
+            <textarea class="textarea textarea--code" id="hashIn" placeholder="Hash'i hesaplanacak metin" spellcheck="false"></textarea>
+          </div>
+          <div class="row tool__act">
+            <button class="btn btn--primary" type="button" id="hashBtn">SHA-256 hesapla</button>
+          </div>
+          <div class="field tool__out">
+            <div class="tool__head">
+              <span class="field__label" id="hashOutLabel">Hash (hex)</span>
+              <button class="btn btn--sm" type="button" data-copy="hashOut" disabled><svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#copy"/></svg><span>Kopyala</span></button>
+            </div>
+            <pre class="code out is-empty" id="hashOut" role="group" aria-labelledby="hashOutLabel" aria-live="polite" tabindex="0">Hash burada görünür.</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- UUID -->
+      <section class="panel" role="tabpanel" id="panel-uuid" data-p="uuid" aria-labelledby="tab-uuid" hidden>
+        <div class="tool tool--single">
+          <div class="row tool__act">
+            <button class="btn btn--primary" type="button" id="uuidBtn">UUID oluştur</button>
+            <button class="btn" type="button" id="uuidMulti">10 adet</button>
+          </div>
+          <div class="field tool__out">
+            <div class="tool__head">
+              <span class="field__label" id="uuidOutLabel">Çıktı</span>
+              <button class="btn btn--sm" type="button" data-copy="uuidOut" disabled><svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#copy"/></svg><span>Kopyala</span></button>
+            </div>
+            <pre class="code out is-empty" id="uuidOut" role="group" aria-labelledby="uuidOutLabel" aria-live="polite" tabindex="0">Oluşturulan UUID burada görünür.</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Timestamp -->
+      <section class="panel" role="tabpanel" id="panel-ts" data-p="ts" aria-labelledby="tab-ts" hidden>
+        <div class="tool tool--pair">
+          <div class="field tool__in">
+            <div class="tool__head"><label class="field__label" for="tsIn">Unix timestamp (saniye ya da ms)</label></div>
+            <div class="ts-row">
+              <input class="input input--code" type="text" id="tsIn" inputmode="numeric" autocomplete="off" placeholder="1764576000" aria-describedby="tsOut">
+              <button class="btn btn--primary" type="button" id="tsBtn">Çöz</button>
+            </div>
+            <pre class="code out is-empty" id="tsOut" aria-live="polite">Tarih burada görünür.</pre>
+          </div>
+          <div class="field tool__out">
+            <div class="tool__head">
+              <span class="field__label" id="tsNowLabel">Şu anki zaman</span>
+              <button class="btn btn--sm" type="button" id="tsNowBtn"><svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#refresh"/></svg>Yenile</button>
+              <button class="btn btn--sm" type="button" data-copy="tsNow" title="Unix saniyeyi kopyala"><svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#copy"/></svg><span>Kopyala</span></button>
+            </div>
+            <pre class="code out" id="tsNow" role="group" aria-labelledby="tsNowLabel"></pre>
+          </div>
+        </div>
+      </section>
     </div>
-  </div>
+  </main>
+
+  <div class="toast" id="toast" role="alert"></div>
+  <div class="sr-only" id="live" role="status"></div>
 
   <script>
-    /* ---------- Sekmeler ---------- */
-    document.getElementById("tabs").addEventListener("click", (e) => {
-      const tab = e.target.closest(".tab");
-      if (!tab) return;
-      document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t === tab));
-      document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("show", p.dataset.p === tab.dataset.t));
-    });
-
     /* ---------- Yardımcılar ---------- */
     function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
     const $ = (id) => document.getElementById(id);
+    const icon = (name) => `<svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#${name}"/></svg>`;
+    const copyBtn = (targetId) => `<button class="btn btn--sm" type="button" data-copy="${targetId}">${icon("copy")}<span>Kopyala</span></button>`;
+
+    /* Çıktı kutusu. state: "empty" (ipucu), "plain", "ok" (geçerli), "bad" (hata) */
+    function setOut(out, state, text, copyable = state === "plain" || state === "ok") {
+      out.textContent = text;
+      out.classList.toggle("is-empty", state === "empty");
+      out.classList.toggle("code--bad", state === "bad");
+      const btn = document.querySelector(`[data-copy="${out.id}"]`);
+      if (btn) { btn.disabled = !copyable; resetCopy(btn); }
+    }
+    function resetCopy(btn) {
+      clearTimeout(btn._t);
+      btn.querySelector("span").textContent = "Kopyala";
+      btn.querySelector("use").setAttribute("href", "../../assets/icons.svg#copy");
+    }
+    function setMsg(msg, ok, text) {
+      msg.className = "status " + (ok ? "status--on" : "status--bad");
+      msg.textContent = text;
+      msg.hidden = false;
+    }
+
+    /* ---------- Sekmeler ---------- */
+    const tabs = [...document.querySelectorAll("#tabs .tab")];
+    function selectTab(tab, focus) {
+      tabs.forEach((t) => {
+        t.setAttribute("aria-selected", String(t === tab));
+        t.tabIndex = t === tab ? 0 : -1;
+      });
+      document.querySelectorAll(".panel").forEach((p) => { p.hidden = p.dataset.p !== tab.dataset.t; });
+      if (focus) tab.focus();
+      tab.scrollIntoView({ inline: "nearest", block: "nearest" });
+    }
+    $("tabs").addEventListener("click", (e) => {
+      const tab = e.target.closest(".tab");
+      if (tab) selectTab(tab);
+    });
+    $("tabs").addEventListener("keydown", (e) => {
+      const i = tabs.indexOf(document.activeElement);
+      if (i < 0) return;
+      let next = null;
+      if (e.key === "ArrowRight") next = tabs[(i + 1) % tabs.length];
+      else if (e.key === "ArrowLeft") next = tabs[(i - 1 + tabs.length) % tabs.length];
+      else if (e.key === "Home") next = tabs[0];
+      else if (e.key === "End") next = tabs[tabs.length - 1];
+      if (!next) return;
+      e.preventDefault();
+      selectTab(next, true);
+    });
+
+    /* ---------- Kopyala ---------- */
+    let toastTimer;
+    function toast(text) {
+      const t = $("toast");
+      t.textContent = text;
+      t.classList.add("is-on");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove("is-on"), 5000);
+    }
+    async function copyFrom(btn) {
+      const el = $(btn.dataset.copy);
+      const text = el.dataset.copy ?? el.textContent;
+      try {
+        if (!navigator.clipboard) throw new Error("clipboard yok");
+        await navigator.clipboard.writeText(text);
+        btn.querySelector("span").textContent = "Kopyalandı";
+        btn.querySelector("use").setAttribute("href", "../../assets/icons.svg#check");
+        $("live").textContent = "Kopyalandı";
+        clearTimeout(btn._t);
+        btn._t = setTimeout(() => { resetCopy(btn); $("live").textContent = ""; }, 1600);
+      } catch {
+        // Pano kapalıysa (HTTP ya da izin yok): metni seç, kullanıcı kendi kopyalasın
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const sel = getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        toast("Panoya kopyalanamadı. Metin seçildi, Ctrl + C ile kopyala.");
+      }
+    }
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-copy]");
+      if (btn && !btn.disabled) copyFrom(btn);
+    });
 
     /* ---------- JSON ---------- */
     function jsonRun(op) {
       const msg = $("jsonMsg"), out = $("jsonOut");
-      msg.className = "msg";
       try {
-        const obj = JSON.parse($("jsonIn").value);
-        if (op === "validate") { msg.textContent = "✓ Geçerli JSON"; msg.classList.add("ok"); return; }
-        out.textContent = op === "min" ? JSON.stringify(obj) : JSON.stringify(obj, null, 2);
-        msg.textContent = "✓ " + (op === "min" ? "Sıkıştırıldı" : "Biçimlendirildi");
-        msg.classList.add("ok");
+        if (!$("jsonIn").value.trim()) throw new Error("Girdi boş. Önce bir JSON yapıştır.");
+        let obj;
+        try { obj = JSON.parse($("jsonIn").value); }
+        catch (e) { throw new Error("Geçersiz JSON: " + e.message); }
+        if (op === "validate") {
+          setOut(out, "ok", "Geçerli JSON.", false);
+          setMsg(msg, true, "Geçerli JSON");
+          return;
+        }
+        setOut(out, "ok", op === "min" ? JSON.stringify(obj) : JSON.stringify(obj, null, 2));
+        setMsg(msg, true, op === "min" ? "Sıkıştırıldı" : "Biçimlendirildi");
       } catch (e) {
-        msg.textContent = "✗ " + e.message;
-        msg.classList.add("err");
-        out.textContent = "—";
+        setOut(out, "bad", e.message);
+        setMsg(msg, false, e.message.startsWith("Girdi boş") ? "Girdi boş" : "Geçersiz JSON");
       }
     }
 
     /* ---------- XML ---------- */
+    const xmlText = (s) => esc(s);
+    const xmlAttr = (s) => esc(s).replace(/"/g, "&quot;");
+    // Düğümü girintili XML metnine çevirir; karışık içerikteki metin, yorum ve CDATA korunur
     function formatXML(node, depth) {
       const pad = "  ".repeat(depth);
-      const attrs = [...node.attributes].map((a) => ` ${a.name}="${esc(a.value)}"`).join("");
-      const elChildren = [...node.childNodes].filter((n) => n.nodeType === 1);
-      const text = [...node.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join("");
-      const open = `&lt;${node.nodeName}${attrs}&gt;`;
-      const close = `&lt;/${node.nodeName}&gt;`;
-      if (!elChildren.length) return `${pad}${open}${esc(text)}${close}`;
-      const inner = elChildren.map((c) => formatXML(c, depth + 1)).join("\n");
-      return `${pad}${open}\n${inner}\n${pad}${close}`;
+      if (node.nodeType === 3) return pad + xmlText(node.textContent.trim());
+      if (node.nodeType === 4) return `${pad}<![CDATA[${node.textContent}]]>`;
+      if (node.nodeType === 8) return `${pad}<!--${node.textContent}-->`;
+      if (node.nodeType === 7) return `${pad}<?${node.target} ${node.data}?>`;
+      if (node.nodeType !== 1) return "";
+      const attrs = [...node.attributes].map((a) => ` ${a.name}="${xmlAttr(a.value)}"`).join("");
+      const open = `<${node.nodeName}${attrs}>`;
+      const close = `</${node.nodeName}>`;
+      const kids = [...node.childNodes].filter((n) => n.nodeType !== 3 || n.textContent.trim());
+      if (!kids.length) return `${pad}${open}${close}`;
+      if (kids.every((n) => n.nodeType === 3 || n.nodeType === 4)) {
+        return `${pad}${open}${kids.map((n) => formatXML(n, 0)).join("")}${close}`;
+      }
+      return `${pad}${open}\n${kids.map((c) => formatXML(c, depth + 1)).join("\n")}\n${pad}${close}`;
     }
     function xmlRun(op) {
       const msg = $("xmlMsg"), out = $("xmlOut");
-      msg.className = "msg";
       try {
         const text = $("xmlIn").value.trim();
-        if (!text) throw new Error("Girdi boş");
+        if (!text) throw new Error("Girdi boş. Önce bir XML yapıştır.");
         const doc = new DOMParser().parseFromString(text, "application/xml");
         const err = doc.querySelector("parsererror");
-        if (err) throw new Error("Geçersiz XML");
-        if (op === "validate") { msg.textContent = "✓ Geçerli XML"; msg.classList.add("ok"); return; }
-        out.innerHTML = formatXML(doc.documentElement, 0);
-        msg.textContent = "✓ Biçimlendirildi";
-        msg.classList.add("ok");
+        if (err) {
+          const detail = (err.querySelector("div") || err).textContent.trim().split("\n")[0];
+          throw new Error("Geçersiz XML" + (detail ? ": " + detail : ""));
+        }
+        if (op === "validate") {
+          setOut(out, "ok", "Geçerli XML.", false);
+          setMsg(msg, true, "Geçerli XML");
+          return;
+        }
+        const decl = text.match(/^<\?xml[\s\S]*?\?>/);
+        const parts = [...doc.childNodes]
+          .map((n) => n.nodeType === 10 ? new XMLSerializer().serializeToString(n) : formatXML(n, 0))
+          .filter(Boolean);
+        setOut(out, "ok", (decl ? decl[0] + "\n" : "") + parts.join("\n"));
+        setMsg(msg, true, "Biçimlendirildi");
       } catch (e) {
-        msg.textContent = "✗ " + e.message;
-        msg.classList.add("err");
-        out.textContent = "—";
+        setOut(out, "bad", e.message);
+        setMsg(msg, false, e.message.startsWith("Girdi boş") ? "Girdi boş" : "Geçersiz XML");
       }
     }
 
     /* ---------- Base64 / URL ---------- */
     function b64Run(op) {
       const msg = $("b64Msg"), out = $("b64Out"), v = $("b64In").value;
-      msg.className = "msg";
+      if (!v) {
+        setOut(out, "bad", "Girdi boş. Önce bir metin yaz ya da yapıştır.");
+        setMsg(msg, false, "Girdi boş");
+        return;
+      }
       try {
         let r;
         if (op === "enc64") r = btoa(unescape(encodeURIComponent(v)));
         else if (op === "dec64") r = decodeURIComponent(escape(atob(v.trim())));
         else if (op === "encUrl") r = encodeURIComponent(v);
         else r = decodeURIComponent(v);
-        out.textContent = r;
-        msg.textContent = "✓ Tamam"; msg.classList.add("ok");
+        setOut(out, "plain", r);
+        setMsg(msg, true, "Tamam");
       } catch (e) {
-        msg.textContent = "✗ " + (op === "encUrl" || op === "decUrl" ? "URL dönüşümü başarısız — geçersiz % dizisi olabilir" : "Base64 çözümlemesi başarısız — geçersiz karakter");
-        msg.classList.add("err");
-        out.textContent = "—";
+        const text = {
+          enc64: "Base64 kodlanamadı. Metinde geçersiz bir karakter var.",
+          dec64: "Base64 çözülemedi. Girdide Base64 olmayan bir karakter var ya da içerik UTF-8 metin değil.",
+          encUrl: "URL encode başarısız. Metinde geçersiz bir karakter var.",
+          decUrl: "URL decode başarısız. Girdide geçersiz bir % dizisi var.",
+        }[op];
+        setOut(out, "bad", text);
+        setMsg(msg, false, "Başarısız");
       }
     }
 
     /* ---------- JWT ---------- */
     function jwtDecode() {
       const msg = $("jwtMsg"), out = $("jwtOut");
-      msg.className = "msg";
       out.innerHTML = "";
       try {
-        const parts = $("jwtIn").value.trim().split(".");
-        if (parts.length < 2) throw new Error("JWT formatı header.payload[.signature] olmalı");
+        const token = $("jwtIn").value.trim();
+        if (!token) throw new Error("Girdi boş. Önce bir JWT yapıştır.");
+        const parts = token.split(".");
+        if (parts.length < 2) throw new Error("Bu bir JWT değil. Beklenen biçim: header.payload.signature");
         const b64url = (s) => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(/_/g, "/")))));
-        const header = b64url(parts[0]);
-        const payload = b64url(parts[1]);
+        let header, payload;
+        try {
+          header = b64url(parts[0]);
+          payload = b64url(parts[1]);
+        } catch {
+          throw new Error("Header ya da payload çözülemedi. Token eksik ya da bozuk kopyalanmış olabilir.");
+        }
 
         let expLine = "";
-        if (payload.exp) {
-          const d = new Date(payload.exp * 1000);
+        const d = payload && payload.exp ? new Date(payload.exp * 1000) : null;
+        if (d && !isNaN(d.getTime())) {
           const expired = d < new Date();
-          expLine = `<div class="kv">exp: <b>${payload.exp}</b> → ${d.toLocaleString("tr-TR")} ${expired ? "⏰ SÜRESI DOLMUŞ" : "✓ geçerli"}</div>`;
+          expLine =
+            `<p class="note ${expired ? "note--bad" : "note--ok"}">${icon("clock")}` +
+            `<span><span class="num">exp ${esc(String(payload.exp))}</span>: ${esc(d.toLocaleString("tr-TR"))}. ` +
+            `<strong>${expired ? "Süresi dolmuş" : "Süresi dolmamış"}</strong></span></p>`;
         }
 
         out.innerHTML =
-          `<label class="field">Header</label><div class="out">${esc(JSON.stringify(header, null, 2))}</div>` +
-          `<label class="field">Payload</label><div class="out">${esc(JSON.stringify(payload, null, 2))}</div>` +
+          `<div class="tool__head"><span class="field__label" id="jwtHeaderLabel">Header</span>${copyBtn("jwtHeader")}</div>` +
+          `<pre class="code" id="jwtHeader" role="group" aria-labelledby="jwtHeaderLabel" tabindex="0">${esc(JSON.stringify(header, null, 2))}</pre>` +
+          `<div class="tool__head"><span class="field__label" id="jwtPayloadLabel">Payload</span>${copyBtn("jwtPayload")}</div>` +
+          `<pre class="code" id="jwtPayload" role="group" aria-labelledby="jwtPayloadLabel" tabindex="0">${esc(JSON.stringify(payload, null, 2))}</pre>` +
           expLine;
-        msg.textContent = "✓ Decode edildi (imza doğrulanmadı)"; msg.classList.add("ok");
+        setMsg(msg, true, "Çözüldü, imza doğrulanmadı");
       } catch (e) {
-        msg.textContent = "✗ " + e.message;
-        msg.classList.add("err");
+        out.innerHTML = `<pre class="code code--bad">${esc(e.message)}</pre>`;
+        setMsg(msg, false, e.message.startsWith("Girdi boş") ? "Girdi boş" : "Çözülemedi");
       }
+    }
+    function jwtReset() {
+      $("jwtOut").innerHTML = `<pre class="code out is-empty">Header ve payload burada görünür.</pre>`;
     }
 
     /* ---------- SHA-256 (native WebCrypto) ---------- */
     async function sha256() {
-      const data = new TextEncoder().encode($("hashIn").value);
-      const digest = await crypto.subtle.digest("SHA-256", data);
-      const hex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-      $("hashOut").textContent = hex;
+      const btn = $("hashBtn"), out = $("hashOut");
+      // WebCrypto sadece güvenli bağlamda (HTTPS ya da localhost) vardır
+      if (!window.crypto || !crypto.subtle) {
+        setOut(out, "bad", "Tarayıcı bu adreste SHA-256 hesaplayamıyor: WebCrypto sadece HTTPS ya da localhost üzerinde çalışır. Hub'ı HTTPS adresinden aç.");
+        return;
+      }
+      btn.disabled = true;
+      btn.setAttribute("aria-busy", "true");
+      try {
+        const data = new TextEncoder().encode($("hashIn").value);
+        const digest = await crypto.subtle.digest("SHA-256", data);
+        const hex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+        setOut(out, "plain", hex);
+      } catch (e) {
+        setOut(out, "bad", "SHA-256 hesaplanamadı: " + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.removeAttribute("aria-busy");
+      }
     }
 
     /* ---------- UUID ---------- */
@@ -304,25 +503,29 @@
               const r = (Math.random() * 16) | 0;
               return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
             });
-      $("uuidOut").textContent = multi ? Array.from({ length: 10 }, gen).join("\n") : gen();
+      setOut($("uuidOut"), "plain", multi ? Array.from({ length: 10 }, gen).join("\n") : gen());
     }
 
     /* ---------- Timestamp ---------- */
     function tsRun() {
-      const v = $("tsIn").value.trim();
-      if (!v) return;
+      const input = $("tsIn"), out = $("tsOut");
+      const v = input.value.trim();
+      const fail = (text) => { setOut(out, "bad", text); input.setAttribute("aria-invalid", "true"); };
+      input.removeAttribute("aria-invalid");
+      if (!v) return fail("Girdi boş. Saniye ya da milisaniye cinsinden bir Unix timestamp gir, örnek: 1764576000");
       let n = Number(v);
-      if (isNaN(n)) { $("tsOut").textContent = "✗ Sayı değil"; return; }
+      if (isNaN(n)) return fail("Bu bir sayı değil. Saniye ya da milisaniye cinsinden bir Unix timestamp gir, örnek: 1764576000");
       if (v.length >= 13) n = Math.floor(n / 1000); // ms -> s
       const d = new Date(n * 1000);
-      $("tsOut").textContent = isNaN(d.getTime())
-        ? "✗ Geçersiz timestamp"
-        : d.toLocaleString("tr-TR", { dateStyle: "full", timeStyle: "medium" });
+      if (isNaN(d.getTime())) return fail("Geçersiz timestamp: değer tarih aralığının dışında. Daha küçük bir sayı gir.");
+      setOut(out, "plain", d.toLocaleString("tr-TR", { dateStyle: "full", timeStyle: "medium" }));
     }
     function tsNow() {
       const now = new Date();
+      const sec = Math.floor(now.getTime() / 1000);
+      $("tsNow").dataset.copy = String(sec);
       $("tsNow").textContent =
-        `${Math.floor(now.getTime() / 1000)} (unix saniye)\n${now.toLocaleString("tr-TR", { dateStyle: "full", timeStyle: "medium" })}`;
+        `${sec} (unix saniye)\n${now.toLocaleString("tr-TR", { dateStyle: "full", timeStyle: "medium" })}`;
     }
 
     /* ---------- Olay bağlama ---------- */
@@ -335,6 +538,7 @@
     $("uuidMulti").addEventListener("click", () => uuid(true));
     $("tsBtn").addEventListener("click", tsRun);
     $("tsNowBtn").addEventListener("click", tsNow);
+    jwtReset();
     tsNow();
     setInterval(tsNow, 1000); // canlı saat
   </script>

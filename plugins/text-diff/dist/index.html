@@ -3,149 +3,165 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Text Diff — POC Hub</title>
+  <title>Text Diff · POC Hub</title>
+  <meta name="description" content="İki metni karşılaştırır, satır ve sözcük farklarını gösterir.">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/hub.css">
   <style>
-    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-    :root {
-      --bg: #f6f7fb; --surface: #ffffff; --border: #e5e8f0;
-      --text: #14213d; --text-2: #5a6478; --accent: #0f766e;
-      --radius: 12px; --shadow: 0 1px 2px rgba(20,33,61,.06), 0 8px 24px rgba(20,33,61,.07);
-      --del-bg: #fde8e8; --del-fg: #b91c1c;
-      --ins-bg: #def7ec; --ins-fg: #046c4e;
+    /* ---------- Girdi panelleri ---------- */
+    .panes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s4); }
+    .pane { position: relative; display: flex; flex-direction: column; min-width: 0; }
+    .pane .card__head { padding: var(--s2) var(--s3) var(--s2) var(--s4); }
+    .pane__title { font-size: 15px; letter-spacing: -0.005em; line-height: 1.4; min-width: 0; }
+    .pane .card__head .btn { margin-left: auto; }
+    .pane__error {
+      display: flex; align-items: flex-start; gap: var(--s2);
+      padding: var(--s2) var(--s4);
+      background: var(--danger-soft); border-bottom: 1px solid #e7b5af;
+      color: var(--danger-hover); font-size: 13px;
     }
-    body {
-      font-family: ui-rounded, "SF Pro Rounded", -apple-system, "Segoe UI", sans-serif;
-      background: radial-gradient(1000px 400px at 90% -10%, rgba(15,118,110,.10), transparent 60%), var(--bg);
-      color: var(--text); min-height: 100vh; padding: 28px 20px 48px;
+    .pane__error .icon { margin-top: 2px; }
+    .pane__input {
+      display: block; flex: 1 1 auto;
+      height: clamp(180px, 32vh, 400px); min-height: 120px;
+      border: 0; border-radius: 0 0 13px 13px;
+      padding: var(--s3) var(--s4); line-height: 1.6;
     }
-    .wrap { max-width: 1280px; margin: 0 auto; }
-    header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
-    header h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; }
-    header .mark {
-      width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
-      background: linear-gradient(135deg, #14b8a6, #0f766e);
-      display: inline-flex; align-items: center; justify-content: center;
-      color: #fff; font-size: .95rem; box-shadow: 0 4px 14px rgba(15,118,110,.3);
-    }
-    header .spacer { flex: 1; }
-    .stats { display: flex; gap: 8px; flex-wrap: wrap; }
-    .stat { font-size: .74rem; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); }
-    .stat.del { color: var(--del-fg); background: var(--del-bg); border-color: transparent; }
-    .stat.ins { color: var(--ins-fg); background: var(--ins-bg); border-color: transparent; }
-    .stat.same { color: var(--text-2); }
-
-    .inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
-    .pane { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; }
-    .pane-head { padding: 9px 14px; font-size: .78rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--text-2); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; }
-    .pane-head .btn-mini {
-      margin-left: auto; border: 1px solid var(--border); background: #fafbfc; color: var(--accent);
-      font: 700 11px/1 inherit; font-family: inherit; padding: 4px 9px; border-radius: 6px; cursor: pointer;
-      text-transform: none; letter-spacing: 0; transition: background .12s;
-    }
-    .pane-head .btn-mini:hover { background: #ecfdf9; border-color: var(--accent); }
+    .pane__input:focus { box-shadow: inset 0 0 0 2px var(--accent); }
     .drop-hint {
-      position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
-      background: rgba(15, 118, 110, .08); color: var(--accent); font-weight: 700; font-size: .9rem;
-      border: 2px dashed var(--accent); border-radius: var(--radius); pointer-events: none;
+      position: absolute; inset: 0; display: none; place-items: center; padding: var(--s4);
+      background: color-mix(in srgb, var(--accent-soft) 92%, transparent);
+      border: 2px dashed var(--accent); border-radius: var(--r-lg);
+      color: var(--accent-hover); font-weight: 500; text-align: center;
+      pointer-events: none;
     }
-    .pane { position: relative; }
-    .pane.dragover .drop-hint { display: flex; }
-    .pane-error {
-      display: none; padding: 8px 14px; font-size: .78rem; font-weight: 600;
-      color: var(--del-fg); background: var(--del-bg);
-    }
-    .pane-error.show { display: block; }
-    .opt {
-      display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; font-weight: 600;
-      color: var(--text-2); cursor: pointer; user-select: none;
-    }
-    .opt input { accent-color: var(--accent); cursor: pointer; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; }
-    .dot.a { background: #b91c1c; } .dot.b { background: #046c4e; }
-    textarea {
-      flex: 1; min-height: 180px; resize: vertical; border: none; outline: none;
-      padding: 12px 14px; font: 13px/1.6 ui-monospace, "SF Mono", Menlo, monospace;
-      color: var(--text); background: transparent; width: 100%;
-    }
-    .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
-    .btn {
-      padding: 9px 18px; border-radius: 9px; border: none; cursor: pointer;
-      background: var(--accent); color: #fff; font-weight: 600; font-size: .86rem; font-family: inherit;
-      transition: background .15s;
-    }
-    .btn:hover { background: #115e59; }
-    .btn.ghost { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
-    .btn.ghost:hover { background: #ecfdf9; }
-    .mode { display: flex; background: var(--surface); border: 1px solid var(--border); border-radius: 9px; overflow: hidden; }
-    .mode button { border: none; background: transparent; padding: 8px 14px; cursor: pointer; font-weight: 600; font-size: .8rem; font-family: inherit; color: var(--text-2); }
-    .mode button.active { background: var(--accent); color: #fff; }
+    .pane.dragover .drop-hint { display: grid; }
 
-    .result { display: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow-x: auto; }
-    .result.show { display: block; }
-    .result table { width: 100%; border-collapse: collapse; font: 13px/1.6 ui-monospace, "SF Mono", Menlo, monospace; }
-    .result td { padding: 5px 12px; vertical-align: top; }
-    .result td.gutter {
-      width: 1%; white-space: nowrap; text-align: right; color: #9aa4b1;
-      border-right: 1px solid var(--border); padding: 5px 10px; font-size: 11px;
-      background: #fafbfc; user-select: none;
+    /* ---------- Araç çubuğu ---------- */
+    .toolbar { margin: var(--s4) 0; }
+    .toolbar .check { padding: 0 var(--s1); }
+    .stats { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .stats:empty { display: none; }
+
+    /* ---------- Sonuç ---------- */
+    .diff { position: relative; overflow-x: auto; } /* relative: .sr-only işaretleri kaydırma kutusunun içinde kalsın */
+    .diff table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 13px; line-height: 1.6; }
+    .diff--split table { table-layout: fixed; min-width: 640px; }
+    .diff col.c-ln { width: 52px; }
+    .diff col.c-mk { width: 24px; }
+    .diff th {
+      padding: var(--s2) var(--s3); text-align: left; white-space: nowrap;
+      font-family: var(--font); font-size: 13px; font-weight: 500; color: var(--muted);
+      border-bottom: 1px solid var(--border);
     }
-    .row-del > td.cell { background: var(--del-bg); }
-    .row-ins > td.cell { background: var(--ins-bg); }
-    .row-split td.oldhalf { background: var(--del-bg); }
-    .row-split td.newhalf { background: var(--ins-bg); }
-    ins.word { background: #b8e6cf; color: var(--ins-fg); border-radius: 3px; padding: 0 2px; text-decoration: none; }
-    del.word { background: #f5c2c2; color: var(--del-fg); border-radius: 3px; padding: 0 2px; }
-    .empty-hint { border: 1.5px dashed var(--border); border-radius: var(--radius); padding: 44px; text-align: center; color: var(--text-2); font-size: .9rem; }
-    @media (max-width: 800px) { .inputs { grid-template-columns: 1fr; } }
+    .diff td { padding: 2px var(--s3); vertical-align: top; }
+    .diff .ln {
+      text-align: right; white-space: nowrap; user-select: none;
+      padding-left: var(--s2); padding-right: var(--s2);
+      background: var(--surface-sunken); border-right: 1px solid var(--border);
+      color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums;
+    }
+    .diff td.ln { line-height: 21px; }
+    .diff th.ln { text-align: right; }
+    .diff--split .ln:nth-child(4), .diff--split th + th { border-left: 1px solid var(--border); }
+    .diff .mk { padding-left: 0; padding-right: 0; text-align: center; user-select: none; font-weight: 500; color: var(--muted); }
+    .diff .cell { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .diff .del { background: var(--danger-soft); }
+    .diff .ins { background: var(--ok-soft); }
+    .diff .mk.del { color: var(--danger); }
+    .diff .mk.ins { color: var(--ok); }
+    .diff .blank { background: var(--surface-sunken); }
+    .diff ins.word, .diff del.word { text-decoration: none; border-radius: 3px; padding: 1px 0; }
+    .diff ins.word { background: color-mix(in srgb, var(--ok) 28%, var(--ok-soft)); }
+    .diff del.word { background: color-mix(in srgb, var(--danger) 24%, var(--danger-soft)); }
+    .diff tbody tr:last-child td { padding-bottom: var(--s2); }
+    .diff tbody tr:first-child td { padding-top: var(--s2); }
+
+    .empty .icon { vertical-align: -3px; margin-right: var(--s1); color: var(--ok); }
+    .empty .kbd { margin: 0 1px; }
+
+    @media (max-width: 800px) {
+      .panes { grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+      .pane__input { height: clamp(140px, 22vh, 260px); }
+      .toolbar .spacer { display: none; }
+      .diff col.c-ln { width: 40px; }
+      .diff .ln { padding-left: var(--s1); padding-right: 6px; }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <span class="mark">⇄</span>
-      <h1>Text Diff</h1>
-      <div class="spacer"></div>
-      <div class="stats" id="stats"></div>
-    </header>
+  <header class="hub-bar hub-bar--wide">
+    <div class="hub-bar__in">
+      <nav class="hub-crumb" aria-label="Konum">
+        <a class="hub-home" href="../../" title="POC Hub kataloğuna dön">
+          <span class="hub-mark"><svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#hub"/></svg></span>
+          <span>POC Hub</span>
+        </a>
+        <span class="hub-crumb__sep" aria-hidden="true">/</span>
+        <h1 class="hub-title">
+          <span class="icon-tile icon-tile--sm"><svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#text-diff"/></svg></span>
+          Text Diff
+        </h1>
+      </nav>
+      <div class="hub-bar__actions"></div>
+    </div>
+  </header>
 
-    <div class="inputs">
-      <div class="pane" id="paneA">
-        <div class="pane-head"><span class="dot a"></span> Orijinal (A)
-          <button class="btn-mini" data-format="ta" title="JSON/XML olarak biçimlendir">⚙ Formatla</button>
+  <main class="wrap wrap--wide">
+    <div class="panes">
+      <section class="card card--flush pane" id="paneA">
+        <div class="card__head">
+          <h2 class="pane__title"><label for="ta">Orijinal (A)</label></h2>
+          <button class="btn btn--sm" type="button" data-format="ta" title="JSON ya da XML olarak biçimlendir">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#wand"/></svg>Formatla
+          </button>
         </div>
-        <div class="pane-error" id="errA"></div>
-        <textarea id="ta" placeholder="İlk metni yapıştır veya dosya sürükle..." spellcheck="false"></textarea>
-        <div class="drop-hint">Dosyayı bırak → içeriği okunacak</div>
-      </div>
-      <div class="pane" id="paneB">
-        <div class="pane-head"><span class="dot b"></span> Karşılaştırılan (B)
-          <button class="btn-mini" data-format="tb" title="JSON/XML olarak biçimlendir">⚙ Formatla</button>
+        <p class="pane__error" id="errA" role="alert" hidden>
+          <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#alert"/></svg><span></span>
+        </p>
+        <textarea class="textarea textarea--code pane__input" id="ta" aria-describedby="errA" placeholder="İlk metni yapıştır ya da bir dosya sürükle" spellcheck="false"></textarea>
+        <div class="drop-hint" aria-hidden="true">Dosyayı bırak, içeriği A alanına okunur</div>
+      </section>
+      <section class="card card--flush pane" id="paneB">
+        <div class="card__head">
+          <h2 class="pane__title"><label for="tb">Karşılaştırılan (B)</label></h2>
+          <button class="btn btn--sm" type="button" data-format="tb" title="JSON ya da XML olarak biçimlendir">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#wand"/></svg>Formatla
+          </button>
         </div>
-        <div class="pane-error" id="errB"></div>
-        <textarea id="tb" placeholder="İkinci metni yapıştır veya dosya sürükle..." spellcheck="false"></textarea>
-        <div class="drop-hint">Dosyayı bırak → içeriği okunacak</div>
+        <p class="pane__error" id="errB" role="alert" hidden>
+          <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#alert"/></svg><span></span>
+        </p>
+        <textarea class="textarea textarea--code pane__input" id="tb" aria-describedby="errB" placeholder="İkinci metni yapıştır ya da bir dosya sürükle" spellcheck="false"></textarea>
+        <div class="drop-hint" aria-hidden="true">Dosyayı bırak, içeriği B alanına okunur</div>
+      </section>
+    </div>
+
+    <div class="toolbar row">
+      <button class="btn btn--primary" type="button" id="btnDiff" title="Kısayol: Ctrl + Enter">Karşılaştır</button>
+      <button class="btn" type="button" id="btnSwap" title="A ile B'nin yerini değiştir">
+        <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#swap"/></svg>Değiştir
+      </button>
+      <button class="btn btn--ghost" type="button" id="btnClear">Temizle</button>
+      <label class="check"><input type="checkbox" id="optWs"> Boşlukları yoksay</label>
+      <label class="check"><input type="checkbox" id="optCase"> Büyük/küçük harfi yoksay</label>
+      <span class="spacer"></span>
+      <div class="stats" id="stats" role="status" aria-label="Fark özeti"></div>
+      <div class="seg" id="mode" role="group" aria-label="Görünüm">
+        <button class="seg__btn" type="button" data-mode="split" aria-pressed="true">Yan yana</button>
+        <button class="seg__btn" type="button" data-mode="line" aria-pressed="false">Alt alta</button>
       </div>
     </div>
 
-    <div class="toolbar">
-      <button class="btn" id="btnDiff">Karşılaştır</button>
-      <button class="btn ghost" id="btnSwap">Değiştir ⇄</button>
-      <button class="btn ghost" id="btnClear">Temizle</button>
-      <label class="opt"><input type="checkbox" id="optWs"> Boşlukları yoksay</label>
-      <label class="opt"><input type="checkbox" id="optCase"> B/k harf yoksay</label>
-      <div style="flex:1"></div>
-      <div class="mode" id="mode">
-        <button data-mode="split" class="active">Yan yana</button>
-        <button data-mode="line">Alt alta</button>
-      </div>
-    </div>
-
-    <div class="result" id="result"></div>
-    <div class="empty-hint" id="hint">İki metni girip <b>Karşılaştır</b>'a bas — satır ve sözcük farkları highlight edilir.</div>
-  </div>
+    <section class="card card--flush diff diff--split" id="result" aria-label="Karşılaştırma sonucu" tabindex="0" hidden></section>
+    <p class="empty" id="hint" role="status"></p>
+  </main>
 
   <script>
-    /* ---------- Myers diff (Myers, O(ND)) — hem satır hem sözcük için ---------- */
+    const $ = (id) => document.getElementById(id);
+    const icon = (name) => `<svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#${name}"/></svg>`;
+
+    /* ---------- Myers diff (O(ND)): hem satır hem sözcük için ---------- */
     function myersDiff(A, B, limit) {
       const N = A.length, M = B.length, MAX = N + M;
       if (MAX > limit) return null; // çok büyük: fallback
@@ -193,14 +209,35 @@
       return ops;
     }
 
+    /* Bir değişiklik bloğundaki silinen ve eklenen satırları sırayla eşleştirip "chg" yapar.
+       Sözcük farkı ancak eşleşmiş satırlarda hesaplanabilir; Myers tek başına sadece del/ins üretir. */
+    function pairChanges(ops) {
+      const out = [];
+      let dels = [], inss = [];
+      const flush = () => {
+        const n = Math.min(dels.length, inss.length);
+        for (let i = 0; i < n; i++) out.push({ t: "chg", a: dels[i].a, b: inss[i].b, aLine: dels[i].aLine, bLine: inss[i].bLine });
+        for (let i = n; i < dels.length; i++) out.push(dels[i]);
+        for (let i = n; i < inss.length; i++) out.push(inss[i]);
+        dels = []; inss = [];
+      };
+      for (const op of ops) {
+        if (op.t === "del") dels.push(op);
+        else if (op.t === "ins") inss.push(op);
+        else { flush(); out.push(op); }
+      }
+      flush();
+      return out;
+    }
+
     function diffLines(aText, bText) {
       const A = aText.split("\n"), B = bText.split("\n");
       const ops = myersDiff(A, B, 4000) || fallbackOps(A, B);
-      return ops.map((o) => {
+      return pairChanges(ops.map((o) => {
         if (o.a !== undefined) o.aLine = A[o.a];
         if (o.b !== undefined) o.bLine = B[o.b];
         return o;
-      });
+      }));
     }
 
     function diffWords(aLine, bLine) {
@@ -208,7 +245,6 @@
       const B = bLine.match(/\S+|\s+/g) || [];
       const ops = myersDiff(A, B, 1200);
       if (!ops) return null; // çok uzun satır: satır komple işaretlenir
-      // satır-diff çıktısını [kelime, tip] çiftlerine çevir (aynı kelimeyi iki tarafa da dağıt)
       const out = [];
       for (const op of ops) {
         if (op.t === "same") out.push([A[op.a], "same"]);
@@ -218,30 +254,25 @@
       return out;
     }
 
-    /* ---------- Sözcük highlight ---------- */
+    /* ---------- Sözcük işaretleme ---------- */
     function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
-    // A satırını B'ye göre işaretle: A'da olup B'de olmayan sözcükler del
-    function markedA(lineA, lineB) {
-      if (lineA === lineB) return esc(lineA);
-      const parts = diffWords(lineA, lineB);
-      if (!parts) return `<span class="marked-del">${esc(lineA)}</span>`;
-      return parts.filter(([w, t]) => t !== "ins")
-        .map(([w, t]) => t === "del" ? `<del class="word">${esc(w)}</del>` : esc(w)).join("");
-    }
-    function markedB(lineA, lineB) {
-      if (lineA === lineB) return esc(lineB);
-      const parts = diffWords(lineA, lineB);
-      if (!parts) return `<span class="marked-ins">${esc(lineB)}</span>`;
-      return parts.filter(([w, t]) => t !== "del")
-        .map(([w, t]) => t === "ins" ? `<ins class="word">${esc(w)}</ins>` : esc(w)).join("");
+    // Eşleşmiş iki satır için [A hücresi, B hücresi] HTML'i. Ortak sözcük yoksa satırın
+    // tamamı değişmiştir; satır rengi yeter, sözcük işareti konmaz.
+    function markPair(lineA, lineB) {
+      const parts = lineA === lineB ? null : diffWords(lineA, lineB);
+      if (!parts || !parts.some(([w, t]) => t === "same" && /\S/.test(w))) return [esc(lineA), esc(lineB)];
+      const side = (skip, tag) => parts.filter(([, t]) => t !== skip)
+        .map(([w, t]) => t === "same" ? esc(w) : `<${tag} class="word">${esc(w)}</${tag}>`).join("");
+      return [side("ins", "del"), side("del", "ins")];
     }
 
     /* ---------- Normalize (diff seçenekleri) ---------- */
     function normalize(text) {
       let t = text;
-      if (document.getElementById("optCase").checked) t = t.toLowerCase();
-      if (document.getElementById("optWs").checked) {
+      // "İ" küçültülünce "i" + birleşen nokta (U+0307) olur; noktayı atmazsak "İ" ile "i" farklı sayılır
+      if ($("optCase").checked) t = t.toLowerCase().replace(/i̇/g, "i");
+      if ($("optWs").checked) {
         // satır içi çoklu boşluğu teke indir, satır sonu boşluklarını sil,
         // baştaki/sondaki boş satırları yok say
         t = t.split("\n").map((l) => l.trim().replace(/\s+/g, " ")).filter((l, i, arr) => !(l === "" && (i === 0 || i === arr.length - 1))).join("\n");
@@ -250,20 +281,38 @@
     }
 
     /* ---------- Render ---------- */
-    let mode = "split";
+    /* Dar ekranda yan yana tablo sığmaz; alt alta görünümle başla */
+    let mode = matchMedia("(max-width: 800px)").matches ? "line" : "split";
+    document.querySelectorAll("#mode button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+    const HINT_START = `İki metni girip <strong>Karşılaştır</strong>'a bas. Satır ve sözcük farkları işaretlenir. Kısayol: <kbd class="kbd">Ctrl</kbd> <kbd class="kbd">Enter</kbd>`;
+    const HINT_SAME = `${icon("check")}<strong>Metinler birebir aynı.</strong>`;
+
+    const MARK = {
+      del: `<td class="mk del"><span aria-hidden="true">−</span><span class="sr-only">silindi</span></td>`,
+      ins: `<td class="mk ins"><span aria-hidden="true">+</span><span class="sr-only">eklendi</span></td>`,
+      none: `<td class="mk"></td>`,
+    };
+    const BLANK_HALF = `<td class="ln blank"></td><td class="mk blank"></td><td class="cell blank"></td>`;
+    const half = (n, kind, html) => `<td class="ln">${n}</td>${MARK[kind]}<td class="cell${kind === "none" ? "" : " " + kind}">${html}</td>`;
+    const line = (na, nb, kind, html) => `<tr><td class="ln">${na}</td><td class="ln">${nb}</td>${MARK[kind]}<td class="cell${kind === "none" ? "" : " " + kind}">${html}</td></tr>`;
+
+    function showHint(html) {
+      $("result").hidden = true;
+      $("result").innerHTML = "";
+      $("hint").hidden = false;
+      $("hint").innerHTML = html;
+    }
 
     function render() {
-      const a = document.getElementById("ta").value;
-      const b = document.getElementById("tb").value;
-      const result = document.getElementById("result");
-      const hint = document.getElementById("hint");
-      const stats = document.getElementById("stats");
+      const a = $("ta").value;
+      const b = $("tb").value;
+      const result = $("result");
+      const stats = $("stats");
 
       if (normalize(a) === normalize(b)) {
-        result.classList.remove("show");
-        hint.style.display = "block";
-        hint.innerHTML = a ? "<b>Metinler birebir aynı.</b> 🎉" : "İki metni girip <b>Karşılaştır</b>'a bas — satır ve sözcük farkları highlight edilir.";
-        stats.innerHTML = '<span class="stat same">fark yok</span>';
+        const blank = !a && !b;
+        showHint(blank ? HINT_START : HINT_SAME);
+        stats.innerHTML = blank ? "" : '<span class="badge">fark yok</span>';
         return;
       }
 
@@ -275,83 +324,91 @@
         if (o.t === "same") same++;
       });
       stats.innerHTML =
-        `<span class="stat del">−${dels}</span><span class="stat ins">+${ins}</span><span class="stat same">${same} aynı</span>`;
+        `<span class="badge badge--danger num">−${dels}<span class="sr-only"> satır silindi</span></span>` +
+        `<span class="badge badge--ok num">+${ins}<span class="sr-only"> satır eklendi</span></span>` +
+        `<span class="badge">${same} aynı</span>`;
 
       let la = 0, lb = 0;
       const rows = [];
+      let queued = []; // alt alta modda: bir bloğun eklenen satırları, silinenlerden sonra yazılır
+      const flushQueued = () => { rows.push(...queued); queued = []; };
+
       for (const op of ops) {
         if (op.t === "same") {
           la++; lb++;
-          if (mode === "split") {
-            rows.push(`<tr><td class="gutter">${la}</td><td class="cell">${esc(op.aLine)}</td><td class="gutter">${lb}</td><td class="cell">${esc(op.bLine)}</td></tr>`);
-          } else {
-            rows.push(`<tr><td class="gutter">${la}</td><td class="gutter">${lb}</td><td class="cell">${esc(op.aLine)}</td></tr>`);
-          }
+          if (mode === "split") rows.push(`<tr>${half(la, "none", esc(op.aLine))}${half(lb, "none", esc(op.bLine))}</tr>`);
+          else { flushQueued(); rows.push(line(la, lb, "none", esc(op.aLine))); }
         } else if (op.t === "chg") {
           la++; lb++;
-          if (mode === "split") {
-            rows.push(`<tr class="row-split"><td class="gutter">${la}</td><td class="cell oldhalf">${markedA(op.aLine, op.bLine)}</td><td class="gutter">${lb}</td><td class="cell newhalf">${markedB(op.aLine, op.bLine)}</td></tr>`);
-          } else {
-            rows.push(`<tr class="row-ins"><td class="gutter">${lb}</td><td class="gutter"></td><td class="cell">${markedB(op.aLine, op.bLine)}</td></tr>`);
-            rows.push(`<tr class="row-del"><td class="gutter"></td><td class="gutter">${la}</td><td class="cell">${markedA(op.aLine, op.bLine)}</td></tr>`);
-          }
+          const [ha, hb] = markPair(op.aLine, op.bLine);
+          if (mode === "split") rows.push(`<tr>${half(la, "del", ha)}${half(lb, "ins", hb)}</tr>`);
+          else { rows.push(line(la, "", "del", ha)); queued.push(line("", lb, "ins", hb)); }
         } else if (op.t === "del") {
           la++;
-          if (mode === "split") {
-            rows.push(`<tr class="row-split"><td class="gutter">${la}</td><td class="cell oldhalf">${markedA(op.aLine, "")}</td><td class="gutter"></td><td class="cell"></td></tr>`);
-          } else {
-            rows.push(`<tr class="row-del"><td class="gutter">${la}</td><td class="gutter"></td><td class="cell">${markedA(op.aLine, "")}</td></tr>`);
-          }
+          if (mode === "split") rows.push(`<tr>${half(la, "del", esc(op.aLine))}${BLANK_HALF}</tr>`);
+          else rows.push(line(la, "", "del", esc(op.aLine)));
         } else if (op.t === "ins") {
           lb++;
-          if (mode === "split") {
-            rows.push(`<tr class="row-split"><td class="gutter"></td><td class="cell"></td><td class="gutter">${lb}</td><td class="cell newhalf">${markedB("", op.bLine)}</td></tr>`);
-          } else {
-            rows.push(`<tr class="row-ins"><td class="gutter"></td><td class="gutter">${lb}</td><td class="cell">${markedB("", op.bLine)}</td></tr>`);
-          }
+          if (mode === "split") rows.push(`<tr>${BLANK_HALF}${half(lb, "ins", esc(op.bLine))}</tr>`);
+          else { flushQueued(); rows.push(line("", lb, "ins", esc(op.bLine))); }
         }
       }
+      flushQueued();
 
       const head = mode === "split"
-        ? '<tr><th class="gutter">A</th><th></th><th class="gutter">B</th><th></th></tr>'
-        : '<tr><th class="gutter">A</th><th class="gutter">B</th><th></th></tr>';
-      result.innerHTML = "<table>" + head + rows.join("") + "</table>";
-      result.classList.add("show");
-      hint.style.display = "none";
+        ? '<colgroup><col class="c-ln"><col class="c-mk"><col><col class="c-ln"><col class="c-mk"><col></colgroup>' +
+          '<thead><tr><th colspan="3" scope="colgroup">Orijinal (A)</th><th colspan="3" scope="colgroup">Karşılaştırılan (B)</th></tr></thead>'
+        : '<colgroup><col class="c-ln"><col class="c-ln"><col class="c-mk"><col></colgroup>' +
+          '<thead><tr><th class="ln" scope="col">A</th><th class="ln" scope="col">B</th><th class="mk"><span class="sr-only">Değişiklik</span></th><th scope="col">Satır</th></tr></thead>';
+      result.classList.toggle("diff--split", mode === "split");
+      result.innerHTML = "<table>" + head + "<tbody>" + rows.join("") + "</tbody></table>";
+      result.hidden = false;
+      $("hint").hidden = true;
     }
 
     /* ---------- UI ---------- */
-    document.getElementById("btnDiff").addEventListener("click", render);
-    document.getElementById("btnSwap").addEventListener("click", () => {
-      const ta = document.getElementById("ta"), tb = document.getElementById("tb");
+    function clearError(id) {
+      const err = $(id === "ta" ? "errA" : "errB");
+      err.hidden = true;
+      err.querySelector("span").textContent = "";
+      $(id).removeAttribute("aria-invalid");
+    }
+
+    $("btnDiff").addEventListener("click", render);
+    $("btnSwap").addEventListener("click", () => {
+      const ta = $("ta"), tb = $("tb");
       const t = ta.value; ta.value = tb.value; tb.value = t;
+      clearError("ta"); clearError("tb");
       render();
     });
-    document.getElementById("btnClear").addEventListener("click", () => {
-      document.getElementById("ta").value = "";
-      document.getElementById("tb").value = "";
-      document.getElementById("stats").innerHTML = "";
-      document.getElementById("result").classList.remove("show");
-      document.getElementById("hint").style.display = "block";
-      document.getElementById("hint").innerHTML = "İki metni girip <b>Karşılaştır</b>'a bas — satır ve sözcük farkları highlight edilir.";
+    $("btnClear").addEventListener("click", () => {
+      $("ta").value = "";
+      $("tb").value = "";
+      $("stats").innerHTML = "";
+      clearError("ta"); clearError("tb");
+      showHint(HINT_START);
     });
-    document.getElementById("mode").addEventListener("click", (e) => {
+    $("mode").addEventListener("click", (e) => {
       const btn = e.target.closest("button");
       if (!btn) return;
       mode = btn.dataset.mode;
-      document.querySelectorAll("#mode button").forEach((b) => b.classList.toggle("active", b === btn));
-      if (document.getElementById("ta").value || document.getElementById("tb").value) render();
+      document.querySelectorAll("#mode button").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      if ($("ta").value || $("tb").value) render();
     });
-    ["ta", "tb"].forEach((id) =>
-      document.getElementById(id).addEventListener("keydown", (e) => {
+    ["ta", "tb"].forEach((id) => {
+      $(id).addEventListener("keydown", (e) => {
         if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); render(); }
-      })
-    );
+      });
+      $(id).addEventListener("input", () => clearError(id));
+    });
 
     /* ---------- Format butonu: JSON/XML pretty-print ---------- */
+    const xmlText = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const xmlAttr = (s) => xmlText(s).replace(/"/g, "&quot;");
+
     function prettyPrint(text) {
       const trimmed = text.trim();
-      if (!trimmed) throw new Error("Metin boş");
+      if (!trimmed) throw new Error("Metin boş. Önce bir JSON ya da XML yapıştır.");
 
       // JSON dene
       if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
@@ -362,56 +419,65 @@
         }
       }
 
-      // XML dene (native DOMParser - bağımlılıksız)
+      // XML dene (native DOMParser, bağımlılıksız)
       if (trimmed.startsWith("<")) {
         const doc = new DOMParser().parseFromString(trimmed, "application/xml");
         const err = doc.querySelector("parsererror");
-        if (err) throw new Error("Geçersiz XML: " + (err.textContent.split(":")[1] || "parse hatası").trim());
-        return formatNode(doc.documentElement, 0);
+        if (err) {
+          const detail = (err.querySelector("div") || err).textContent.trim().split("\n")[0];
+          throw new Error("Geçersiz XML: " + (detail || "ayrıştırma hatası"));
+        }
+        const decl = trimmed.match(/^<\?xml[\s\S]*?\?>/);
+        const parts = [...doc.childNodes]
+          .map((n) => n.nodeType === 10 ? new XMLSerializer().serializeToString(n) : formatNode(n, 0))
+          .filter(Boolean);
+        return (decl ? decl[0] + "\n" : "") + parts.join("\n");
       }
 
-      throw new Error("İçerik JSON veya XML değil — sadece { } [ ] veya < > ile başlayan metin biçimlendirilebilir");
+      throw new Error("İçerik JSON ya da XML değil. Sadece { [ ya da < ile başlayan metin biçimlendirilebilir.");
     }
 
+    // Düğümü girintili XML metnine çevirir. Çıktı textarea'ya yazıldığı için düz metindir
+    // (HTML kaçışı yok); karışık içerikteki metin, yorum ve CDATA korunur.
     function formatNode(node, depth) {
       const pad = "  ".repeat(depth);
-      const padIn = "  ".repeat(depth + 1);
-      // element alt düğümlerini sınıflandır
-      const children = [...node.childNodes].filter((n) => n.nodeType === 1);
-      const textContent = [...node.childNodes]
-        .filter((n) => n.nodeType === 3)
-        .map((n) => n.textContent.trim())
-        .join("");
+      if (node.nodeType === 3) return pad + xmlText(node.textContent.trim());
+      if (node.nodeType === 4) return `${pad}<![CDATA[${node.textContent}]]>`;
+      if (node.nodeType === 8) return `${pad}<!--${node.textContent}-->`;
+      if (node.nodeType === 7) return `${pad}<?${node.target} ${node.data}?>`;
+      if (node.nodeType !== 1) return "";
 
-      const attrs = [...node.attributes].map((a) => ` ${a.name}="${esc(a.value)}"`).join("");
-      const tag = `&lt;${node.nodeName}${attrs}&gt;`;
+      const attrs = [...node.attributes].map((a) => ` ${a.name}="${xmlAttr(a.value)}"`).join("");
+      const open = `<${node.nodeName}${attrs}>`;
+      const close = `</${node.nodeName}>`;
+      const kids = [...node.childNodes].filter((n) => n.nodeType !== 3 || n.textContent.trim());
 
-      if (!children.length && !textContent) return `${pad}${tag}&lt;/${node.nodeName}&gt;`;
-      if (!children.length) return `${pad}${tag}${esc(textContent)}&lt;/${node.nodeName}&gt;`;
-
-      const inner = children.map((c) => formatNode(c, depth + 1)).join("\n");
-      return `${pad}${tag}\n${inner}\n${pad}&lt;/${node.nodeName}&gt;`;
+      if (!kids.length) return `${pad}${open}${close}`;
+      if (kids.every((n) => n.nodeType === 3 || n.nodeType === 4)) {
+        return `${pad}${open}${kids.map((n) => formatNode(n, 0)).join("")}${close}`;
+      }
+      return `${pad}${open}\n${kids.map((c) => formatNode(c, depth + 1)).join("\n")}\n${pad}${close}`;
     }
 
     document.querySelectorAll("[data-format]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const id = btn.dataset.format;
-        const ta = document.getElementById(id);
-        const err = document.getElementById(id === "ta" ? "errA" : "errB");
-        err.classList.remove("show");
+        const ta = $(id);
+        const err = $(id === "ta" ? "errA" : "errB");
+        clearError(id);
         try {
           ta.value = prettyPrint(ta.value);
         } catch (e) {
-          err.textContent = e.message;
-          err.classList.add("show");
-          setTimeout(() => err.classList.remove("show"), 5000);
+          err.querySelector("span").textContent = e.message;
+          err.hidden = false;
+          ta.setAttribute("aria-invalid", "true");
         }
       });
     });
 
     /* ---------- Dosya sürükle-bırak ---------- */
     function bindDrop(paneId, taId) {
-      const pane = document.getElementById(paneId);
+      const pane = $(paneId);
       let dragDepth = 0;
       pane.addEventListener("dragenter", (e) => { e.preventDefault(); dragDepth++; pane.classList.add("dragover"); });
       pane.addEventListener("dragleave", (e) => { e.preventDefault(); if (--dragDepth <= 0) { dragDepth = 0; pane.classList.remove("dragover"); } });
@@ -424,7 +490,8 @@
         if (!file) return;
         const reader = new FileReader();
         reader.onload = () => {
-          document.getElementById(taId).value = reader.result; // text olarak oku
+          $(taId).value = reader.result; // text olarak oku
+          clearError(taId);
           render();
         };
         reader.readAsText(file, "utf-8");
@@ -433,20 +500,22 @@
     bindDrop("paneA", "ta");
     bindDrop("paneB", "tb");
 
-    /* ---------- Senkron scroll (yan yana mod) ---------- */
-    const resultEl = document.getElementById("result");
-    let syncing = false;
-    resultEl.addEventListener("scroll", () => {
-      if (syncing || mode !== "split") return;
-      syncing = true;
-      resultEl.scrollTop = resultEl.scrollTop; // tek konteyner olduğu için noop; satır bazlı kaydırma nav aşağıda
-      requestAnimationFrame(() => (syncing = false));
-    });
-    // İki pane tek result tablosunda olduğundan zaten senkron; textarea'lar için ekstra senkron:
-    const taEl = document.getElementById("ta");
-    const tbEl = document.getElementById("tb");
-    taEl.addEventListener("scroll", () => { if (!syncing) { syncing = true; tbEl.scrollTop = taEl.scrollTop; syncing = false; } });
-    tbEl.addEventListener("scroll", () => { if (!syncing) { syncing = true; taEl.scrollTop = tbEl.scrollTop; syncing = false; } });
+    /* ---------- Senkron scroll (iki girdi alanı) ----------
+       Karşı tarafa yazdığımız değerin yankısını yok sayarız; yoksa kısa olan alan kendi
+       sınırına takılınca uzun olanı geri çeker. */
+    const echo = new WeakMap();
+    function syncScroll(from, to) {
+      from.addEventListener("scroll", () => {
+        if (echo.get(from) === from.scrollTop) { echo.delete(from); return; }
+        echo.delete(from);
+        to.scrollTop = from.scrollTop;
+        echo.set(to, to.scrollTop);
+      });
+    }
+    syncScroll($("ta"), $("tb"));
+    syncScroll($("tb"), $("ta"));
+
+    showHint(HINT_START);
   </script>
 </body>
 </html>

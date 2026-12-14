@@ -1,5 +1,5 @@
-/* Plugin frontend'lerini hazırlar. Hub image build'i sırasında Dockerfile
-   tarafından çağrılır.
+/* Plugin frontend'lerini hazırlar. Hub image build'i (Dockerfile) ve GitHub
+   Pages workflow'u tarafından çağrılır.
 
    - Build'li plugin  (package.json'da "build" script'i var): npm install +
      npm run build (dist yoksa veya --force ise).

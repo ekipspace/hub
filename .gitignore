@@ -23,5 +23,16 @@ pnpm-debug.log*
 *.sln
 *.sw?
 
-# Lokal Python ortamı (plugins/bruno-syncer/.venv)
-.venv
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+
+# Local agent/tool state
+.claude/settings.local.json
+.impeccable/config.local.json
+.impeccable/hook.cache.json
+.impeccable/review/
+.impeccable/mocks/
+.impeccable/build/

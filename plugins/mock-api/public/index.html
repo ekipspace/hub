@@ -3,291 +3,520 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mock API — POC Hub</title>
+  <title>Mock API · POC Hub</title>
+  <meta name="description" content="Backend beklemeden sahte endpoint: şablonlu JSON, gecikme ve durum kodu.">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/hub.css">
   <style>
-    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-    :root {
-      --bg: #f6f7fb; --surface: #ffffff; --border: #e5e8f0;
-      --text: #14213d; --text-2: #5a6478; --accent: #7c3aed; --accent-hover: #6d28d9;
-      --accent-soft: #f3efff;
-      --ok: #059669; --ok-bg: #ecfdf5; --err: #b91c1c; --err-bg: #fde8e8;
-      --radius: 12px; --shadow: 0 1px 2px rgba(20,33,61,.06), 0 8px 24px rgba(20,33,61,.07);
-      --get: #0e7490; --post: #059669; --put: #b45309; --patch: #7c3aed; --delete: #b91c1c;
-    }
-    body {
-      font-family: ui-rounded, "SF Pro Rounded", -apple-system, "Segoe UI", sans-serif;
-      background: radial-gradient(1000px 400px at 90% -10%, rgba(124,58,237,.09), transparent 60%), var(--bg);
-      color: var(--text); min-height: 100vh; padding: 28px 20px 48px;
-    }
-    .wrap { max-width: 1080px; margin: 0 auto; }
-    header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
-    header h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; }
-    header .mark {
-      width: 34px; height: 34px; border-radius: 9px;
-      background: linear-gradient(135deg, #a78bfa, #7c3aed);
-      display: inline-flex; align-items: center; justify-content: center; color: #fff;
-      box-shadow: 0 4px 14px rgba(124,58,237,.3);
-    }
-    header .spacer { flex: 1; }
-    .hint { font-size: .82rem; color: var(--text-2); margin-bottom: 16px; line-height: 1.6; }
-    .hint code { background: var(--accent-soft); padding: 1px 6px; border-radius: 5px; font-size: .78rem; }
+    /* Mock API'ye özel yerleşim. Renk, köşe ve boşluklar hub.css tokenlarından gelir. */
+    .intro { max-width: 92ch; margin-bottom: var(--s5); color: var(--muted); font-size: 14px; }
+    .section { margin-bottom: var(--s7); }
+    .section:last-of-type { margin-bottom: 0; }
+    .section__head { display: flex; align-items: baseline; gap: var(--s3); flex-wrap: wrap; margin-bottom: var(--s3); }
+    .section__lead { max-width: 92ch; margin: calc(var(--s2) * -1) 0 var(--s3); color: var(--muted); font-size: 14px; }
+    .note .icon { margin-top: 3px; }
+    .note .btn { margin: -4px 0 -4px auto; }
+    .section > .note { margin-bottom: var(--s3); }
 
-    .btn {
-      padding: 9px 18px; border-radius: 9px; border: none; cursor: pointer;
-      background: var(--accent); color: #fff; font: 600 .86rem/1 inherit; font-family: inherit;
-      transition: background .15s;
+    /* endpoint formu */
+    .ep-form { display: grid; gap: var(--s4); margin-bottom: var(--s4); scroll-margin-top: calc(var(--bar-h) + var(--s4)); }
+    .ep-form__grid { display: grid; grid-template-columns: 120px minmax(0, 1.3fr) minmax(0, 1fr) 110px 120px; gap: var(--s3); }
+    .ep-form #fBody { min-height: 132px; }
+    .ep-form__foot { display: flex; align-items: flex-start; gap: var(--s2); flex-wrap: wrap; }
+    .ep-form__foot .note { flex: 1 1 260px; margin-left: var(--s2); padding: 7px 12px; }
+    .path-in { position: relative; }
+    .path-in > span {
+      position: absolute; left: 12px; top: 0; line-height: 36px;
+      font-family: var(--mono); font-size: 13px; color: var(--muted); pointer-events: none;
     }
-    .btn:hover { background: var(--accent-hover); }
-    .btn.ghost { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
-    .btn.ghost:hover { background: var(--accent-soft); }
-    .btn.danger { background: transparent; color: var(--err); border: 1.5px solid var(--err); }
-    .btn.danger:hover { background: var(--err-bg); }
-    .btn.small { padding: 5px 12px; font-size: .78rem; }
+    .path-in .input { padding-left: 23px; }
 
-    /* form */
-    .ep-form {
-      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-      box-shadow: var(--shadow); padding: 20px; margin-bottom: 20px;
+    /* endpoint listesi */
+    .rows > .ep { display: grid; gap: var(--s3); padding: var(--s4); }
+    .ep__head { display: flex; align-items: center; gap: var(--s2) var(--s3); flex-wrap: wrap; }
+    .method {
+      display: inline-grid; place-items: center; min-width: 62px; height: 22px; padding: 0 8px;
+      border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--surface-sunken);
+      font-family: var(--mono); font-size: 12px; font-weight: 500; line-height: 1;
     }
-    .form-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .field { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 120px; }
-    .field.narrow { flex: 0 0 110px; }
-    label { font-size: .72rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--text-2); }
-    select, input, textarea {
-      border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; outline: none;
-      font: 600 .88rem/1.4 inherit; font-family: inherit; color: var(--text); background: #fff;
-    }
-    textarea.code {
-      font: 13px/1.6 ui-monospace, "SF Mono", Menlo, monospace; font-weight: 400;
-      width: 100%; min-height: 120px; resize: vertical;
-    }
-    select:focus, input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(124,58,237,.15); }
-    .tpl-hint { font-size: .74rem; color: var(--text-2); margin-top: -6px; margin-bottom: 12px; line-height: 1.7; }
-    .tpl-hint code { background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; }
+    .ep__path { font-family: var(--mono); font-size: 13px; font-weight: 500; overflow-wrap: anywhere; min-width: 0; }
+    .ep__name { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; min-width: 0; }
+    .ep__codes { margin-left: auto; display: flex; align-items: center; gap: var(--s2); }
+    .ep__url { display: flex; align-items: center; gap: var(--s2); }
+    .ep__url .input { flex: 1; background: var(--surface-sunken); text-overflow: ellipsis; }
+    .ep__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); flex-wrap: wrap; }
+    .ep__meta { display: flex; align-items: center; gap: var(--s2) var(--s3); flex-wrap: wrap; color: var(--muted); font-size: 14px; }
+    .ep__actions { display: flex; gap: var(--s2); flex-wrap: wrap; margin-left: auto; }
+    .ep__out { display: grid; gap: var(--s2); }
+    .ep__out-head { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; color: var(--muted); font-size: 14px; }
+    .ep__out .code { max-height: 320px; }
 
-    /* endpoint kartları */
-    .ep-list { display: flex; flex-direction: column; gap: 12px; }
-    .ep-card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-      box-shadow: var(--shadow); padding: 16px 18px;
+    /* veri üretici */
+    .schema-head, .schema-row {
+      display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 240px) minmax(0, 1fr) 36px;
+      gap: var(--s2); align-items: center;
     }
-    .ep-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .method-badge {
-      font: 800 11px/1 ui-monospace, Menlo, monospace; padding: 5px 10px; border-radius: 6px; color: #fff;
+    .schema-head { margin-bottom: 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
+    .schema-row { margin-bottom: var(--s2); }
+    .s-none { padding: 0 var(--s3); color: var(--muted); font-size: 14px; }
+    #schemaRows:empty::before { content: "Alan yok. Üretmek için en az bir alan ekle."; display: block; padding: var(--s2) 0 var(--s3); color: var(--muted); font-size: 14px; }
+    .gen__foot {
+      display: flex; align-items: flex-end; gap: var(--s3); flex-wrap: wrap;
+      padding: var(--s4); border-top: 1px solid var(--border); background: var(--surface-sunken);
     }
-    .m-GET { background: var(--get); } .m-POST { background: var(--post); }
-    .m-PUT { background: var(--put); } .m-PATCH { background: var(--patch); } .m-DELETE { background: var(--delete); }
-    .ep-path { font: 700 13px/1 ui-monospace, Menlo, monospace; color: var(--text); }
-    .ep-name { font-size: .82rem; color: var(--text-2); }
-    .status-code { font: 800 11px/1 ui-monospace, Menlo, monospace; padding: 4px 9px; border-radius: 6px; background: #f1f5f9; color: var(--text-2); }
-    .status-code.s2 { background: var(--ok-bg); color: var(--ok); }
-    .status-code.s4, .status-code.s5 { background: var(--err-bg); color: var(--err); }
-    .ep-url {
-      display: flex; align-items: center; gap: 8px; margin-top: 10px;
-      background: #fafbfc; border: 1px dashed var(--border); border-radius: 8px; padding: 8px 12px;
-      font: 600 12px/1 ui-monospace, Menlo, monospace; color: var(--text-2); overflow-x: auto;
-    }
-    .ep-url button { margin-left: auto; flex: none; }
-    .ep-meta { display: flex; gap: 10px; margin-top: 10px; font-size: .74rem; color: var(--text-2); flex-wrap: wrap; }
-    .ep-meta .hit { background: var(--accent-soft); color: var(--accent); font-weight: 700; padding: 2px 8px; border-radius: 999px; }
-    .ep-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-    .empty { text-align: center; color: var(--text-2); padding: 60px 0; border: 1.5px dashed var(--border); border-radius: var(--radius); }
-    .preview {
-      margin-top: 12px; background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 12px 14px;
-      font: 12px/1.6 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; display: none;
-    }
-    .preview.show { display: block; }
+    .gen__foot .field { width: 124px; }
+    .gen__foot .field__error { flex: 1 1 220px; align-self: center; margin: 0; }
+    .gen-out { margin-top: var(--s4); }
+    .gen-out .code { border: 0; border-radius: 0; max-height: 440px; }
 
-    .msg { margin-top: 12px; font-size: .8rem; font-weight: 700; padding: 8px 12px; border-radius: 8px; display: none; }
-    .msg.ok { display: block; color: var(--ok); background: var(--ok-bg); }
-    .msg.err { display: block; color: var(--err); background: var(--err-bg); }
+    .dialog--sm { width: min(440px, calc(100vw - 32px)); }
+
+    @media (max-width: 720px) {
+      .ep-form__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .ep-form__grid .f-wide { grid-column: 1 / -1; }
+      .ep-form__foot .note { margin-left: 0; flex-basis: 100%; }
+      .ep__codes { margin-left: 0; }
+      .ep__actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin-left: 0; }
+      .schema-head { display: none; }
+      .schema-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px; padding-bottom: var(--s3); margin-bottom: var(--s3); border-bottom: 1px solid var(--border); }
+      .schema-row .s-del { grid-column: 3; grid-row: 1; }
+      .schema-row .s-opts { grid-column: 1 / -1; }
+      .s-none { display: none; }
+      .gen__foot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .gen__foot .field { width: auto; }
+      .gen__foot .btn { grid-column: 1 / -1; }
+      .gen__foot .field__error { grid-column: 1 / -1; }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <span class="mark">🧪</span>
-      <h1>Mock API</h1>
-      <div class="spacer"></div>
-      <button class="btn" id="addBtn">+ Endpoint Ekle</button>
-    </header>
+  <header class="hub-bar">
+    <div class="hub-bar__in">
+      <nav class="hub-crumb" aria-label="Konum">
+        <a class="hub-home" href="../../" title="POC Hub kataloğuna dön">
+          <span class="hub-mark"><svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#hub"/></svg></span>
+          <span>POC Hub</span>
+        </a>
+        <span class="hub-crumb__sep" aria-hidden="true">/</span>
+        <h1 class="hub-title">
+          <span class="icon-tile icon-tile--sm"><svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#mock-api"/></svg></span>
+          Mock API
+        </h1>
+      </nav>
+      <div class="hub-bar__actions">
+        <button type="button" class="btn btn--primary" id="addBtn">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#plus"/></svg>Endpoint ekle
+        </button>
+      </div>
+    </div>
+  </header>
 
-    <p class="hint">
+  <main class="wrap">
+    <p class="intro">
       Frontend'in beklediği API'leri burada tanımla, gerçek backend gelene kadar bu adresleri kullan.
       Body'de <code>{{id}}</code>, <code>{{int 1-100}}</code>, <code>{{name}}</code>, <code>{{date}}</code>,
       <code>{{bool}}</code> şablonları her istekte yeniden üretilir; dizinin sonuna <code>{{x5}}</code> yazarsan 5 kopya döner.
     </p>
 
-    <!-- Yeni endpoint formu -->
-    <div class="ep-form" id="form" style="display:none">
-      <div class="form-row">
-        <div class="field narrow">
-          <label>Method</label>
-          <select id="fMethod">
-            <option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option>
-          </select>
+    <!-- ==================== Endpointler ==================== -->
+    <section class="section" aria-labelledby="epTitle">
+      <div class="section__head">
+        <h2 id="epTitle">Endpointler</h2>
+        <span class="muted small" id="epCount"></span>
+      </div>
+
+      <div class="note note--bad" id="loadErr" role="alert" hidden>
+        <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#alert"/></svg>
+        <span id="loadErrText"></span>
+        <button type="button" class="btn btn--sm" id="retryBtn">Yeniden dene</button>
+      </div>
+
+      <!-- Endpoint ekleme / düzenleme formu -->
+      <form class="card ep-form" id="form" novalidate hidden aria-labelledby="formTitle">
+        <h3 id="formTitle">Yeni endpoint</h3>
+        <div class="ep-form__grid">
+          <div class="field">
+            <label class="field__label" for="fMethod">Method</label>
+            <select class="select" id="fMethod">
+              <option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option>
+            </select>
+          </div>
+          <div class="field f-wide">
+            <label class="field__label" for="fPath">Path</label>
+            <div class="path-in">
+              <span aria-hidden="true">/</span>
+              <input class="input input--code" id="fPath" placeholder="users/1" autocomplete="off" spellcheck="false" maxlength="119">
+            </div>
+          </div>
+          <div class="field f-wide">
+            <label class="field__label" for="fName">Ad (opsiyonel)</label>
+            <input class="input" id="fName" placeholder="Kullanıcı detayı" autocomplete="off" maxlength="60">
+          </div>
+          <div class="field">
+            <label class="field__label" for="fStatus">Status</label>
+            <select class="select num" id="fStatus">
+              <option>200</option><option>201</option><option>204</option><option>400</option>
+              <option>401</option><option>403</option><option>404</option><option>418</option><option>500</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="fDelay">Delay (ms)</label>
+            <input class="input num" id="fDelay" type="number" value="0" min="0" max="10000" step="50" inputmode="numeric">
+          </div>
         </div>
         <div class="field">
-          <label>Path</label>
-          <input id="fPath" placeholder="users/1" />
+          <label class="field__label" for="fBody">Response body (JSON)</label>
+          <textarea class="textarea textarea--code" id="fBody" spellcheck="false" aria-describedby="fBodyHint fBodyErr"
+                    placeholder='{ "id": "{{id}}", "ad": "{{name}}", "puan": {{int 1-100}} }'></textarea>
+          <p class="field__error" id="fBodyErr" role="alert" hidden></p>
+          <p class="field__hint" id="fBodyHint">
+            Tek nesne: <code>{ "ad": "{{name}}" }</code> · Dizi: <code>["{ \"id\": \"{{id}}\" }{{x10}}"]</code> · Hata senaryosu: status 500 seç.
+          </p>
         </div>
-        <div class="field">
-          <label>Ad (opsiyonel)</label>
-          <input id="fName" placeholder="Kullanıcı detayı" />
+        <div class="ep-form__foot">
+          <button type="submit" class="btn btn--primary" id="saveBtn">Kaydet</button>
+          <button type="button" class="btn" id="cancelBtn">İptal</button>
+          <p class="note" id="formMsg" role="status" hidden></p>
         </div>
-        <div class="field narrow">
-          <label>Status</label>
-          <select id="fStatus">
-            <option>200</option><option>201</option><option>204</option><option>400</option>
-            <option>401</option><option>403</option><option>404</option><option>418</option><option>500</option>
-          </select>
-        </div>
-        <div class="field narrow">
-          <label>Delay (ms)</label>
-          <input id="fDelay" type="number" value="0" min="0" max="10000" />
-        </div>
-      </div>
-      <div class="field">
-        <label>Response body (JSON)</label>
-        <textarea id="fBody" class="code" placeholder='{ "id": "{{id}}", "ad": "{{name}}", "puan": {{int 1-100}} }'></textarea>
-      </div>
-      <p class="tpl-hint">
-        Tek nesne: <code>{ "ad": "{{name}}" }</code> · Dizi: <code>["{ \"id\": \"{{id}}\" }{{x10}}"]</code> · Hata senaryosu: status 500 seç.
-      </p>
-      <div class="form-row">
-        <button class="btn" id="saveBtn">Kaydet</button>
-        <button class="btn ghost" id="cancelBtn">İptal</button>
-        <div style="flex:1"></div>
-        <span class="msg" id="formMsg" style="margin-top:0"></span>
-      </div>
-    </div>
+      </form>
 
-    <div class="ep-list" id="list"></div>
-    <div class="empty" id="empty">Henüz endpoint yok — yukarıdaki <b>+ Endpoint Ekle</b> ile ilkini oluştur.</div>
-
-    <!-- ==================== Veri Üretici ==================== -->
-    <div class="ep-form" style="margin-top:32px">
-      <div class="form-row" style="margin-bottom:8px">
-        <h2 style="font-size:1.05rem">🎲 Mock Data Üretici</h2>
-        <div style="flex:1"></div>
+      <div class="card card--flush" id="listCard" hidden>
+        <div class="rows" id="list"></div>
       </div>
-      <p class="hint" style="margin-bottom:14px">
-        Alanları tanımla, kaç satır istediğini seç — test verisi olarak JSON veya CSV kopyala/indir.
-        Aynı satırdaki ad-soyad-eposta tutarlı üretilir.
+      <div class="empty" id="empty" hidden>
+        <strong>Henüz endpoint yok.</strong> Üstteki “Endpoint ekle” ile ilkini tanımla; sana çağırabileceğin bir mock adresi verir.
+      </div>
+    </section>
+
+    <!-- ==================== Veri üretici ==================== -->
+    <section class="section" aria-labelledby="genTitle">
+      <div class="section__head">
+        <h2 id="genTitle">Mock data üretici</h2>
+      </div>
+      <p class="section__lead">
+        Alanları tanımla, kaç satır istediğini seç; test verisi olarak JSON veya CSV kopyala ya da indir.
+        Aynı satırdaki ad, soyad ve e-posta tutarlı üretilir.
       </p>
 
-      <div id="schemaRows"></div>
-      <div class="form-row">
-        <button class="btn ghost small" id="addFieldBtn">+ Alan ekle</button>
-        <div style="flex:1"></div>
-        <div class="field narrow" style="min-width:90px">
-          <label>Satır</label>
-          <input id="genCount" type="number" value="10" min="1" max="1000" style="width:100%" />
-        </div>
-        <div class="field narrow" style="min-width:90px">
-          <label>Format</label>
-          <select id="genFormat">
-            <option value="json">JSON</option>
-            <option value="csv">CSV</option>
-            <option value="ndjson">NDJSON</option>
-          </select>
-        </div>
-        <button class="btn" id="genBtn" style="align-self:flex-end">Üret →</button>
+      <div class="note note--bad" id="typesErr" role="alert" hidden>
+        <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#alert"/></svg>
+        <span>Alan tipleri yüklenemedi: Mock API sunucusuna ulaşılamadı. Hub'ın çalıştığını kontrol edip yeniden dene.</span>
+        <button type="button" class="btn btn--sm" id="typesRetryBtn">Yeniden dene</button>
       </div>
 
-      <div class="ep-actions">
-        <button class="btn ghost small" id="copyGenBtn">📋 Kopyala</button>
-        <button class="btn ghost small" id="dlGenBtn">⬇ İndir</button>
-        <button class="btn ghost small" id="toTemplateBtn">→ Endpoint şablonu yap</button>
+      <div class="card card--flush">
+        <div class="card__body">
+          <div class="schema-head" aria-hidden="true"><span>Alan adı</span><span>Tip</span><span>Seçenekler</span><span></span></div>
+          <div id="schemaRows"></div>
+          <button type="button" class="btn btn--sm" id="addFieldBtn">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#plus"/></svg>Alan ekle
+          </button>
+        </div>
+        <div class="gen__foot">
+          <div class="field">
+            <label class="field__label" for="genCount">Satır</label>
+            <input class="input num" id="genCount" type="number" value="10" min="1" max="1000" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label class="field__label" for="genFormat">Format</label>
+            <select class="select" id="genFormat">
+              <option value="json">JSON</option>
+              <option value="csv">CSV</option>
+              <option value="ndjson">NDJSON</option>
+            </select>
+          </div>
+          <button type="button" class="btn" id="genBtn">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#dice"/></svg>Üret
+          </button>
+          <button type="button" class="btn btn--ghost" id="toTemplateBtn" title="Bu alanlardan bir endpoint body şablonu oluşturur">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#wand"/></svg>Endpoint şablonu yap
+          </button>
+          <p class="field__error" id="genMsg" role="alert" hidden></p>
+        </div>
       </div>
-      <pre class="preview" id="genOut"></pre>
-      <span class="msg" id="genMsg"></span>
-    </div>
-  </div>
+
+      <div class="card card--flush gen-out" id="genOutCard" hidden>
+        <div class="card__head">
+          <h3>Çıktı</h3>
+          <span class="muted small" id="genMeta" aria-live="polite"></span>
+          <span class="spacer"></span>
+          <button type="button" class="btn btn--sm" id="copyGenBtn">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#copy"/></svg>Kopyala
+          </button>
+          <button type="button" class="btn btn--sm" id="dlGenBtn">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#download"/></svg>İndir
+          </button>
+        </div>
+        <pre class="code" id="genOut" tabindex="0" aria-label="Üretilen veri"></pre>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="dialog dialog--sm" id="delDialog" aria-labelledby="delTitle">
+    <form method="dialog">
+      <div class="dialog__head"><h2 id="delTitle">Endpoint silinsin mi?</h2></div>
+      <div class="dialog__body">
+        <p><code id="delWhat"></code> silinecek. Bu adresi çağıran istekler 404 almaya başlar.</p>
+      </div>
+      <div class="dialog__foot">
+        <button class="btn" value="cancel">Vazgeç</button>
+        <button class="btn btn--danger" value="ok">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#trash"/></svg>Sil
+        </button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
     const $ = (id) => document.getElementById(id);
-    const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    const BASE = location.pathname.replace(/\/$/, ""); // /apps/mock-api
-    let editId = null;
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const icon = (name, cls = "icon--sm") => `<svg class="icon ${cls}" aria-hidden="true"><use href="../../assets/icons.svg#${name}"/></svg>`;
+    /* Hub altında /apps/mock-api, tek başına çalışırken boş */
+    const BASE = location.pathname.replace(/\/(index\.html)?$/, "");
+    const UNREACHABLE = "Mock API sunucusuna ulaşılamadı. Hub'ın çalıştığını kontrol edip yeniden dene.";
 
-    function showMsg(el, ok, text) {
-      el.className = "msg " + (ok ? "ok" : "err");
-      el.textContent = text;
-      setTimeout(() => (el.className = "msg"), 3500);
+    let editId = null;
+    let endpoints = [];
+    let lastJSON = null;          // son çizilen liste; değişmediyse DOM'a dokunulmaz
+    const outs = new Map();       // endpoint id -> açık "Dene" / "Önizleme" çıktısı
+    const testing = new Set();    // o an "Dene" isteği süren endpoint id'leri
+
+    /* ---------- küçük yardımcılar ---------- */
+    let toastTimer = 0;
+    function toast(text) {
+      const t = $("toast");
+      t.textContent = text;
+      t.classList.add("is-on");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove("is-on"), 2400);
     }
 
-    async function load() {
-      const res = await fetch(`${BASE}/api/endpoints`);
-      const eps = await res.json();
-      const list = $("list"), empty = $("empty");
-      list.innerHTML = "";
-      empty.style.display = eps.length ? "none" : "block";
+    /* kind: "ok" | "warn" | "bad"; boş bırakılırsa satır gizlenir */
+    function note(el, kind, text) {
+      if (!kind) { el.hidden = true; el.textContent = ""; return; }
+      el.className = `note note--${kind}`;
+      el.innerHTML = `${icon(kind === "ok" ? "check" : "alert")}<span>${esc(text)}</span>`;
+      el.hidden = false;
+    }
 
-      for (const ep of eps) {
-        const mockUrl = `${location.origin}${BASE}/m/${ep.id}${ep.path}`;
-        const card = document.createElement("div");
-        card.className = "ep-card";
-        card.innerHTML = `
-          <div class="ep-head">
-            <span class="method-badge m-${ep.method}">${ep.method}</span>
-            <span class="ep-path">${esc(ep.path)}</span>
-            <span class="ep-name">${esc(ep.name || "")}</span>
-            <div style="flex:1"></div>
-            <span class="status-code s${String(ep.status)[0]}">${ep.status}</span>
-            ${ep.delayMs ? `<span class="status-code">⏱ ${ep.delayMs}ms</span>` : ""}
-          </div>
-          <div class="ep-url">
-            <span>${esc(mockUrl)}</span>
-            <button class="btn ghost small" data-role="copy">Kopyala</button>
-          </div>
-          <div class="ep-meta">
-            ${ep.hitCount ? `<span class="hit">${ep.hitCount} çağrı</span>` : ""}
-            ${ep.lastHit ? `<span>son: ${new Date(ep.lastHit.at).toLocaleString("tr-TR")} (${esc(ep.lastHit.method)})</span>` : ""}
-          </div>
-          <div class="ep-actions">
-            <button class="btn ghost small" data-role="test">Dene →</button>
-            <button class="btn ghost small" data-role="preview">Önizleme</button>
-            <button class="btn ghost small" data-role="edit">Düzenle</button>
-            <button class="btn danger small" data-role="del">Sil</button>
-          </div>
-          <pre class="preview" data-role="prevBox"></pre>`;
+    function fieldError(el, text) {
+      el.textContent = text || "";
+      el.hidden = !text;
+    }
 
-        // butonlar
-        card.querySelector('[data-role=copy]').addEventListener("click", async () => {
-          await navigator.clipboard.writeText(mockUrl);
-          showMsg($("formMsg"), true, "URL kopyalandı");
-        });
-        card.querySelector('[data-role=test]').addEventListener("click", async () => {
-          const t0 = performance.now();
-          const r = await fetch(mockUrl, { method: ep.method === "GET" ? "GET" : ep.method });
-          const ms = Math.round(performance.now() - t0);
-          const prevBox = card.querySelector('[data-role=prevBox]');
-          prevBox.classList.add("show");
-          prevBox.textContent = `→ HTTP ${r.status} (${ms}ms)\n` + (await r.text());
-        });
-        card.querySelector('[data-role=preview]').addEventListener("click", async () => {
-          const prevBox = card.querySelector('[data-role=prevBox]');
-          prevBox.classList.toggle("show");
-          if (prevBox.classList.contains("show")) {
-            const r = await fetch(mockUrl);
-            prevBox.textContent = await r.text();
-          }
-        });
-        card.querySelector('[data-role=edit]').addEventListener("click", () => openForm(ep));
-        card.querySelector('[data-role=del]').addEventListener("click", async () => {
-          if (!confirm(`${ep.method} ${ep.path} silinsin mi?`)) return;
-          await fetch(`${BASE}/api/endpoints/${ep.id}`, { method: "DELETE" });
-          load();
-        });
+    function busy(btn, on) {
+      btn.disabled = on;
+      if (on) btn.setAttribute("aria-busy", "true"); else btn.removeAttribute("aria-busy");
+    }
 
-        list.appendChild(card);
+    async function copyText(text, okMsg) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          /* güvenli olmayan origin (http, iç ağ adresi): eski yöntem */
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand("copy");
+          ta.remove();
+          if (!ok) throw new Error("copy");
+        }
+        toast(okMsg);
+      } catch {
+        toast("Kopyalanamadı. Metni seçip elle kopyala.");
       }
     }
 
+    const mockUrl = (ep) => `${location.origin}${BASE}/m/${ep.id}${ep.path}`;
+    const statusBadge = (code) => {
+      const c = String(code)[0];
+      return `badge num ${c === "2" ? "badge--ok" : c === "4" || c === "5" ? "badge--danger" : ""}`;
+    };
+
+    /* ---------- Endpoint listesi ---------- */
+    function outHTML(o) {
+      if (o.error) return `<div class="ep__out"><p class="note note--bad" role="alert">${icon("alert")}<span>${esc(o.error)}</span></p></div>`;
+      const body = o.text === "" ? "(gövde yok)" : o.text;
+      return `
+        <div class="ep__out">
+          <div class="ep__out-head">
+            <span>${esc(o.label)}</span>
+            <span class="${statusBadge(o.status)}">HTTP ${esc(o.status)}</span>
+            ${o.ms !== undefined ? `<span class="num">${o.ms} ms</span>` : ""}
+          </div>
+          <pre class="code" tabindex="0" aria-label="${esc(o.label)}">${esc(body)}</pre>
+        </div>`;
+    }
+
+    function epHTML(ep) {
+      const o = outs.get(ep.id);
+      const isTesting = testing.has(ep.id);
+      const meta = [
+        ep.hitCount ? `<span class="badge badge--accent">${esc(ep.hitCount)} çağrı</span>` : "",
+        ep.lastHit ? `<span>son: <span class="num">${esc(new Date(ep.lastHit.at).toLocaleString("tr-TR"))}</span> (${esc(ep.lastHit.method)})</span>` : "",
+      ].join("");
+      return `
+        <article class="ep" data-id="${esc(ep.id)}">
+          <div class="ep__head">
+            <span class="method">${esc(ep.method)}</span>
+            <span class="ep__path">${esc(ep.path)}</span>
+            ${ep.name ? `<span class="ep__name">${esc(ep.name)}</span>` : ""}
+            <span class="ep__codes">
+              <span class="${statusBadge(ep.status)}" title="Dönen durum kodu">${esc(ep.status)}</span>
+              ${ep.delayMs ? `<span class="badge num" title="Yanıt gecikmesi">${icon("clock")}${esc(ep.delayMs)} ms</span>` : ""}
+            </span>
+          </div>
+          <div class="ep__url">
+            <input class="input input--code" data-role="url" readonly value="${esc(mockUrl(ep))}" aria-label="Mock adresi: ${esc(ep.method)} ${esc(ep.path)}">
+            <button type="button" class="btn" data-role="copy" aria-label="Mock adresini kopyala">${icon("copy")}Kopyala</button>
+          </div>
+          <div class="ep__foot">
+            <div class="ep__meta">${meta}</div>
+            <div class="ep__actions">
+              <button type="button" class="btn btn--sm" data-role="test" ${isTesting ? 'disabled aria-busy="true"' : ""}>${icon("play")}${isTesting ? "Deneniyor…" : "Dene"}</button>
+              <button type="button" class="btn btn--sm" data-role="preview" aria-expanded="${!!(o && !isTesting)}">${icon("eye")}Önizleme</button>
+              <button type="button" class="btn btn--sm" data-role="edit">${icon("edit")}Düzenle</button>
+              <button type="button" class="btn btn--sm btn--danger" data-role="del">${icon("trash")}Sil</button>
+            </div>
+          </div>
+          ${o ? outHTML(o) : ""}
+        </article>`;
+    }
+
+    function render() {
+      const list = $("list");
+      /* yeniden çizimde klavye odağı kaybolmasın */
+      const active = document.activeElement && document.activeElement.closest ? document.activeElement.closest("#list [data-role]") : null;
+      const focusKey = active ? [active.closest("[data-id]").dataset.id, active.dataset.role] : null;
+
+      list.innerHTML = endpoints.map(epHTML).join("");
+      $("listCard").hidden = endpoints.length === 0;
+      $("empty").hidden = endpoints.length > 0 || lastJSON === null;
+      $("epCount").textContent = endpoints.length ? `${endpoints.length} endpoint` : "";
+
+      if (focusKey) {
+        const el = list.querySelector(`[data-id="${CSS.escape(focusKey[0])}"] [data-role="${focusKey[1]}"]`);
+        if (el && !el.disabled) el.focus({ preventScroll: true });
+      }
+    }
+
+    async function load(force) {
+      try {
+        const res = await fetch(`${BASE}/api/endpoints`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        $("loadErr").hidden = true;
+        if (!force && text === lastJSON) return true; // değişmediyse dokunma: odak, hover ve açık çıktılar korunur
+        endpoints = JSON.parse(text);
+        lastJSON = text;
+        for (const id of outs.keys()) if (!endpoints.some((e) => e.id === id)) outs.delete(id);
+        render();
+        return true;
+      } catch (e) {
+        const why = e && /^HTTP/.test(e.message) ? ` (${e.message})` : "";
+        $("loadErrText").textContent = lastJSON === null
+          ? `Endpoint listesi yüklenemedi: Mock API sunucusuna ulaşılamadı${why}. Hub'ın çalıştığını kontrol edip yeniden dene.`
+          : `Mock API sunucusuna ulaşılamıyor${why}. Aşağıdaki liste güncel olmayabilir; hub'ın çalıştığını kontrol et.`;
+        $("loadErr").hidden = false;
+        return false;
+      }
+    }
+
+    $("retryBtn").addEventListener("click", async (e) => {
+      busy(e.currentTarget, true);
+      await load(true);
+      busy($("retryBtn"), false);
+    });
+
+    async function callMock(ep, method, label, timed) {
+      const t0 = performance.now();
+      try {
+        const r = await fetch(mockUrl(ep), { method });
+        const text = await r.text();
+        const o = { label, status: r.status, text };
+        if (timed) o.ms = Math.round(performance.now() - t0);
+        return o;
+      } catch {
+        return { error: `İstek gönderilemedi: ${UNREACHABLE}` };
+      }
+    }
+
+    let pendingDelete = null;
+
+    $("list").addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-role]");
+      if (!btn) return;
+      const id = btn.closest("[data-id]").dataset.id;
+      const ep = endpoints.find((x) => x.id === id);
+      if (!ep) return;
+      const role = btn.dataset.role;
+
+      if (role === "url") return;
+      if (role === "copy") return copyText(mockUrl(ep), "URL kopyalandı");
+
+      if (role === "test") {
+        if (testing.has(id)) return;
+        testing.add(id);
+        render();
+        const o = await callMock(ep, ep.method, `${ep.method} isteği`, true);
+        testing.delete(id);
+        outs.set(id, o);
+        render();
+        return load(true); // çağrı sayısı hemen güncellensin
+      }
+
+      if (role === "preview") {
+        if (outs.has(id)) { outs.delete(id); return render(); }
+        busy(btn, true);
+        outs.set(id, await callMock(ep, "GET", "Önizleme", false));
+        render();
+        return load(true);
+      }
+
+      if (role === "edit") return openForm(ep);
+
+      if (role === "del") {
+        pendingDelete = ep;
+        $("delWhat").textContent = `${ep.method} ${ep.path}`;
+        $("delDialog").returnValue = "";
+        $("delDialog").showModal();
+      }
+    });
+
+    /* adres kutusuna gelince tamamı seçilsin: elle kopyalamak tek hamle */
+    $("list").addEventListener("focusin", (e) => {
+      if (e.target.dataset && e.target.dataset.role === "url") e.target.select();
+    });
+
+    $("delDialog").addEventListener("close", async () => {
+      const ep = pendingDelete;
+      pendingDelete = null;
+      if (!ep || $("delDialog").returnValue !== "ok") return;
+      try {
+        const res = await fetch(`${BASE}/api/endpoints/${ep.id}`, { method: "DELETE" });
+        if (!res.ok && res.status !== 404) throw new Error(`HTTP ${res.status}`);
+        if (editId === ep.id) closeForm();
+        outs.delete(ep.id);
+        toast(`${ep.method} ${ep.path} silindi`);
+      } catch {
+        toast(`Silinemedi: ${UNREACHABLE}`);
+      }
+      await load(true);
+      $("addBtn").focus();
+    });
+
+    /* ---------- Endpoint formu ---------- */
     function openForm(ep) {
       editId = ep ? ep.id : null;
-      $("form").style.display = "block";
+      $("form").hidden = false;
+      $("addBtn").classList.remove("btn--primary"); // form açıkken birincil eylem Kaydet
+      $("formTitle").textContent = ep ? `Endpoint düzenle: ${ep.method} ${ep.path}` : "Yeni endpoint";
       $("fMethod").value = ep ? ep.method : "GET";
       $("fPath").value = ep ? ep.path.replace(/^\//, "") : "";
       $("fName").value = ep ? ep.name : "";
@@ -295,13 +524,31 @@
       $("fDelay").value = ep ? ep.delayMs : 0;
       $("fBody").value = ep ? ep.body : '{ "id": "{{id}}", "ad": "{{name}}" }';
       $("saveBtn").textContent = editId ? "Güncelle" : "Kaydet";
+      clearFormErrors();
+      note($("formMsg"));
       $("fPath").focus();
     }
 
-    $("addBtn").addEventListener("click", () => openForm(null));
-    $("cancelBtn").addEventListener("click", () => ($("form").style.display = "none"));
+    function closeForm() {
+      $("form").hidden = true;
+      $("addBtn").classList.add("btn--primary");
+      editId = null;
+    }
 
-    $("saveBtn").addEventListener("click", async () => {
+    function clearFormErrors() {
+      fieldError($("fBodyErr"));
+      $("fBody").removeAttribute("aria-invalid");
+    }
+
+    $("addBtn").addEventListener("click", () => openForm(null));
+    $("cancelBtn").addEventListener("click", () => { closeForm(); $("addBtn").focus(); });
+    $("form").addEventListener("keydown", (e) => {
+      if (e.key === "Escape") { e.preventDefault(); closeForm(); $("addBtn").focus(); }
+    });
+    $("fBody").addEventListener("input", clearFormErrors);
+
+    $("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
       const payload = {
         method: $("fMethod").value,
         path: $("fPath").value.trim() || "yeni-endpoint",
@@ -310,6 +557,8 @@
         delayMs: Number($("fDelay").value) || 0,
         body: $("fBody").value,
       };
+      clearFormErrors();
+      note($("formMsg"));
       // JSON validasyonu: {{...}} şablon işaretleri ve {{xN}} soneki geçici çıkarılır,
       // kalan yapı geçerli JSON olmalı (tek nesne ya da dizi-şablonu).
       const stripped = payload.body
@@ -323,33 +572,73 @@
           if (!Array.isArray(rawArr)) throw 0;
         }
       } catch {
-        return showMsg($("formMsg"), false, "Body geçerli JSON değil ({{ }} şablonları dışındaki yapı bozuk)");
+        $("fBody").setAttribute("aria-invalid", "true");
+        fieldError($("fBodyErr"), "Body geçerli JSON değil. {{ }} şablonları dışındaki yapıyı düzelt: tırnak, virgül ve parantezleri kontrol et.");
+        $("fBody").focus();
+        return;
       }
-      const res = await fetch(editId ? `${BASE}/api/endpoints/${editId}` : `${BASE}/api/endpoints`, {
-        method: editId ? "PUT" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) {
-        const e = await res.json().catch(() => ({}));
-        return showMsg($("formMsg"), false, e.error || "Kaydedilemedi");
+
+      busy($("saveBtn"), true);
+      try {
+        const res = await fetch(editId ? `${BASE}/api/endpoints/${editId}` : `${BASE}/api/endpoints`, {
+          method: editId ? "PUT" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          if (res.status === 409) note($("formMsg"), "bad", `${err.error || "Bu method ve path zaten tanımlı"}. Farklı bir path ya da method seç.`);
+          else if (res.status === 404 && editId) note($("formMsg"), "bad", "Bu endpoint artık yok (sunucu yeniden başlamış olabilir). İptal edip yeniden ekle.");
+          else if (res.status >= 502) note($("formMsg"), "bad", `Kaydedilemedi: ${UNREACHABLE}`);
+          else note($("formMsg"), "bad", `Kaydedilemedi: ${err.error || "HTTP " + res.status}.`);
+          return;
+        }
+        const wasEdit = !!editId;
+        closeForm();
+        await load(true);
+        toast(wasEdit ? "Endpoint güncellendi" : "Endpoint eklendi");
+        $("addBtn").focus();
+      } catch {
+        note($("formMsg"), "bad", `Kaydedilemedi: ${UNREACHABLE}`);
+      } finally {
+        busy($("saveBtn"), false);
       }
-      $("form").style.display = "none";
-      load();
     });
 
-    /* ==================== Veri Üretici ==================== */
+    /* ==================== Veri üretici ==================== */
     const FIELD_TYPES = [];
-    let schemaFieldCount = 0;
+    /* Seçenek kutusunun anlamı tipe göre değişir; diğer tiplerde kullanılmaz */
+    const OPTS_HINT = {
+      int: "aralık, ör. 1-100",
+      money: "aralık, ör. 10-5000",
+      enum: "virgülle ayır, ör. aktif, pasif",
+      given: "sabit değer",
+    };
 
-    async function loadFieldTypes() {      const res = await fetch(`${BASE}/api/field-types`);
-      const { types } = await res.json();
-      FIELD_TYPES.push(...types);
-      // başlangıç alanları
-      addSchemaRow("ad", "name");
-      addSchemaRow("soyad", "surname");
-      addSchemaRow("eposta", "email");
+    async function loadFieldTypes() {
+      try {
+        const res = await fetch(`${BASE}/api/field-types`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const { types } = await res.json();
+        FIELD_TYPES.length = 0;
+        FIELD_TYPES.push(...types);
+        $("typesErr").hidden = true;
+        // başlangıç alanları
+        if (!document.querySelector(".schema-row")) {
+          addSchemaRow("ad", "name");
+          addSchemaRow("soyad", "surname");
+          addSchemaRow("eposta", "email");
+        }
+      } catch {
+        $("typesErr").hidden = false;
+      }
     }
+
+    $("typesRetryBtn").addEventListener("click", async () => {
+      busy($("typesRetryBtn"), true);
+      await loadFieldTypes();
+      busy($("typesRetryBtn"), false);
+    });
 
     function typeOptions(sel) {
       // group'lu optgroup'lu select
@@ -358,35 +647,59 @@
       let html = "";
       for (const [g, list] of Object.entries(groups)) {
         html += `<optgroup label="${esc(g)}">`;
-        for (const t of list) html += `<option value="${t.type}" ${sel === t.type ? "selected" : ""}>${esc(t.label)}</option>`;
+        for (const t of list) html += `<option value="${esc(t.type)}" ${sel === t.type ? "selected" : ""}>${esc(t.label)}</option>`;
         html += "</optgroup>";
       }
       return html;
     }
 
-    function addSchemaRow(name, type) {
-      schemaFieldCount++;
-      const row = document.createElement("div");
-      row.className = "form-row schema-row";
-      row.innerHTML = `
-        <input class="s-name" placeholder="alan adı" value="${esc(name || "")}" style="flex:0 0 140px" />
-        <select class="s-type" style="flex:0 0 170px">${typeOptions(type)}</select>
-        <input class="s-opts" placeholder="min-max / seçenekler" style="flex:1" />
-        <button class="btn danger small s-del" title="Kaldır">✕</button>`;
-      row.querySelector(".s-del").addEventListener("click", () => row.remove());
-      $("schemaRows").appendChild(row);
+    function syncOpts(row) {
+      const hint = OPTS_HINT[row.querySelector(".s-type").value];
+      const opts = row.querySelector(".s-opts");
+      opts.hidden = !hint;
+      opts.placeholder = hint || "";
+      row.querySelector(".s-none").hidden = !!hint;
     }
 
-    $("addFieldBtn").addEventListener("click", () => addSchemaRow("", ""));
+    function addSchemaRow(name, type) {
+      const row = document.createElement("div");
+      row.className = "schema-row";
+      row.innerHTML = `
+        <input class="input input--code s-name" aria-label="Alan adı" placeholder="alan adı" value="${esc(name || "")}" autocomplete="off" spellcheck="false">
+        <select class="select s-type" aria-label="Tip">${typeOptions(type)}</select>
+        <input class="input s-opts" aria-label="Seçenekler" autocomplete="off" spellcheck="false">
+        <span class="s-none">Bu tipte seçenek yok</span>
+        <button type="button" class="btn btn--icon btn--ghost s-del" aria-label="Alanı kaldır" title="Alanı kaldır">${icon("x")}</button>`;
+      row.querySelector(".s-del").addEventListener("click", () => {
+        const next = row.nextElementSibling || row.previousElementSibling;
+        row.remove();
+        (next ? next.querySelector(".s-del") : $("addFieldBtn")).focus();
+      });
+      row.querySelector(".s-type").addEventListener("change", () => syncOpts(row));
+      row.querySelector(".s-name").addEventListener("input", (e) => e.target.removeAttribute("aria-invalid"));
+      syncOpts(row);
+      $("schemaRows").appendChild(row);
+      return row;
+    }
+
+    $("addFieldBtn").addEventListener("click", () => {
+      if (!FIELD_TYPES.length) { $("typesErr").hidden = false; return; }
+      addSchemaRow("", "").querySelector(".s-name").focus();
+    });
 
     function readSchema() {
       const schema = {};
       const errors = [];
       document.querySelectorAll(".schema-row").forEach((row) => {
-        const name = row.querySelector(".s-name").value.trim();
+        const nameEl = row.querySelector(".s-name");
+        const name = nameEl.value.trim();
         const def = { type: row.querySelector(".s-type").value };
         const opts = row.querySelector(".s-opts").value.trim();
-        if (!name) return errors.push("Alan adı boş");
+        if (!name) {
+          nameEl.setAttribute("aria-invalid", "true");
+          if (!errors.length) nameEl.focus();
+          return errors.push("Alan adı boş. Her satıra bir ad yaz ya da boş satırı kaldır.");
+        }
         if (def.type === "int" || def.type === "money") {
           const m = opts.match(/^(\d+)\s*-\s*(\d+)$/);
           if (m) { def.min = Number(m[1]); def.max = Number(m[2]); }
@@ -403,38 +716,51 @@
     }
 
     let lastGen = { text: "", format: "json" };
+    const genError = (text) => fieldError($("genMsg"), text);
 
     $("genBtn").addEventListener("click", async () => {
       const { schema, errors } = readSchema();
-      if (errors.length) return showMsg($("genMsg"), false, errors[0]);
-      if (!Object.keys(schema).length) return showMsg($("genMsg"), false, "En az bir alan ekle");
+      if (errors.length) return genError(errors[0]);
+      if (!Object.keys(schema).length) return genError("En az bir alan ekle.");
+      genError();
 
-      const res = await fetch(`${BASE}/api/generate`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ schema, count: Number($("genCount").value) || 10, format: $("genFormat").value }),
-      });
-      if (!res.ok) {
-        const e = await res.json().catch(() => ({}));
-        return showMsg($("genMsg"), false, e.error || "Üretilemedi");
+      const format = $("genFormat").value;
+      busy($("genBtn"), true);
+      try {
+        const res = await fetch(`${BASE}/api/generate`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ schema, count: Number($("genCount").value) || 10, format }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          return genError(res.status >= 502 ? `Üretilemedi: ${UNREACHABLE}` : `Üretilemedi: ${err.error || "HTTP " + res.status}.`);
+        }
+        const text = await res.text();
+        lastGen = { text, format };
+        const rows = format === "json" ? JSON.parse(text).length : text.split("\n").length - (format === "csv" ? 1 : 0);
+        // uzun çıktıyı kırp
+        $("genOut").textContent = text.length > 20000
+          ? text.slice(0, 20000) + "\n… (" + text.length.toLocaleString("tr-TR") + " karakter; tamamı Kopyala ve İndir ile alınır)"
+          : text;
+        $("genOut").scrollTop = 0;
+        $("genOutCard").hidden = false;
+        $("genMeta").textContent = `${rows.toLocaleString("tr-TR")} satır, ${format.toUpperCase()}`;
+        toast("Üretildi");
+      } catch {
+        genError(`Üretilemedi: ${UNREACHABLE}`);
+      } finally {
+        busy($("genBtn"), false);
       }
-      const text = await res.text();
-      lastGen = { text, format: $("genFormat").value };
-      const out = $("genOut");
-      out.classList.add("show");
-      // uzun çıktıyı kırp
-      out.textContent = text.length > 20000 ? text.slice(0, 20000) + "\n… (" + text.length.toLocaleString("tr-TR") + " karakter, tamamı kopyala/indir'de)" : text;
-      showMsg($("genMsg"), true, "✓ Üretildi");
     });
 
-    $("copyGenBtn").addEventListener("click", async () => {
-      if (!lastGen.text) return showMsg($("genMsg"), false, "Önce üret");
-      await navigator.clipboard.writeText(lastGen.text);
-      showMsg($("genMsg"), true, "Panoya kopyalandı");
+    $("copyGenBtn").addEventListener("click", () => {
+      if (!lastGen.text) return genError("Önce üret.");
+      copyText(lastGen.text, "Panoya kopyalandı");
     });
 
     $("dlGenBtn").addEventListener("click", () => {
-      if (!lastGen.text) return showMsg($("genMsg"), false, "Önce üret");
+      if (!lastGen.text) return genError("Önce üret.");
       const ext = lastGen.format === "csv" ? "csv" : lastGen.format === "ndjson" ? "ndjson" : "json";
       const blob = new Blob([lastGen.text], { type: "text/plain;charset=utf-8" });
       const a = document.createElement("a");
@@ -446,20 +772,29 @@
 
     $("toTemplateBtn").addEventListener("click", async () => {
       const { schema, errors } = readSchema();
-      if (errors.length) return showMsg($("genMsg"), false, errors[0]);
-      const res = await fetch(`${BASE}/api/schema-to-template`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ schema }),
-      });
-      const data = await res.json();
-      if (data.error) return showMsg($("genMsg"), false, data.error);
-      // endpoint formunu aç ve body'ye yaz
-      openForm(null);
-      $("fBody").value = data.template;
-      $("form").scrollIntoView({ behavior: "smooth" });
-      if (data.warning) showMsg($("formMsg"), false, data.warning);
-      else showMsg($("formMsg"), true, "Şablon body'ye yazıldı — path girip kaydet");
+      if (errors.length) return genError(errors[0]);
+      genError();
+      busy($("toTemplateBtn"), true);
+      try {
+        const res = await fetch(`${BASE}/api/schema-to-template`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ schema }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 400 && data.error) return genError(Object.keys(schema).length ? `Şablon yapılamadı: ${data.error}.` : "En az bir alan ekle.");
+        if (!res.ok || !data.template) return genError(`Şablon yapılamadı: ${UNREACHABLE}`);
+        // endpoint formunu aç ve body'ye yaz
+        openForm(null);
+        $("fBody").value = data.template;
+        $("form").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        if (data.warning) note($("formMsg"), "warn", data.warning);
+        else note($("formMsg"), "ok", "Şablon body'ye yazıldı. Path girip kaydet.");
+      } catch {
+        genError(`Şablon yapılamadı: ${UNREACHABLE}`);
+      } finally {
+        busy($("toTemplateBtn"), false);
+      }
     });
 
     loadFieldTypes();

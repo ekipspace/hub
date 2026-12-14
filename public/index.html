@@ -4,380 +4,362 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>POC Hub</title>
+  <meta name="description" content="Ekibin küçük geliştirici araçları tek adreste.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/hub.css">
   <style>
-    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-    :root {
-      --bg: #f6f7fb;
-      --surface: #ffffff;
-      --border: #e5e8f0;
-      --text: #14213d;
-      --text-2: #5a6478;
-      --accent: #0f766e;
-      --accent-hover: #115e59;
-      --accent-soft: #ecfdf9;
-      --star: #d97706;
-      --ok: #059669;
-      --ok-bg: #ecfdf5;
-      --idle: #94a3b8;
-      --idle-bg: #f1f5f9;
-      --err: #b91c1c; --err-bg: #fde8e8;
-      --radius: 14px;
-      --shadow: 0 1px 2px rgba(20,33,61,.06), 0 8px 24px rgba(20,33,61,.07);
-    }
-    body {
-      font-family: ui-rounded, "SF Pro Rounded", -apple-system, "Segoe UI", sans-serif;
-      background:
-        radial-gradient(1200px 500px at 85% -10%, rgba(15,118,110,.10), transparent 60%),
-        radial-gradient(900px 400px at -10% 110%, rgba(79,70,229,.08), transparent 55%),
-        var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      padding: 48px 24px;
-    }
-    .wrap { max-width: 880px; margin: 0 auto; }
-    header { margin-bottom: 20px; }
-    header h1 {
-      font-size: 1.7rem; letter-spacing: -.03em; font-weight: 800;
-      display: flex; align-items: center; gap: 12px;
-    }
-    header h1 .mark {
-      width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
-      background: linear-gradient(135deg, #14b8a6, #0f766e);
-      display: inline-flex; align-items: center; justify-content: center;
-      color: white; font-size: 1.05rem;
-      box-shadow: 0 4px 14px rgba(15,118,110,.35);
-    }
-    header p { color: var(--text-2); margin-top: 6px; font-size: .92rem; }
-
-    /* arama */
-    .search-row { display: flex; gap: 10px; margin: 18px 0; }
+    .hub-brand { display: flex; align-items: center; gap: var(--s2); font-size: 17px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
     .search {
-      flex: 1; display: flex; align-items: center; gap: 8px;
-      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
-      padding: 0 14px; box-shadow: var(--shadow);
+      flex: 1; min-width: 0; max-width: 520px; height: 38px;
+      display: flex; align-items: center; gap: var(--s2); padding: 0 10px 0 12px;
+      background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md); color: var(--muted);
+      transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease), background-color 150ms var(--ease);
     }
-    .search input {
-      flex: 1; border: none; outline: none; padding: 11px 0;
-      font: 600 .92rem/1 inherit; font-family: inherit; color: var(--text); background: transparent;
-    }
-    .search kbd {
-      font: 700 11px/1 ui-monospace, Menlo, monospace; color: var(--text-2);
-      background: var(--idle-bg); border: 1px solid var(--border); border-radius: 5px; padding: 3px 7px;
-    }
+    .search:hover { border-color: var(--border-strong); }
+    .search:focus-within { background: var(--surface); border-color: var(--accent); box-shadow: 0 0 0 3px #bfe3dc; }
+    .search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--ink); }
+    .search input::placeholder { color: var(--muted); opacity: 1; }
+    .search input::-webkit-search-cancel-button { display: none; }
+    .bar-links { margin-left: auto; display: flex; align-items: center; gap: var(--s1); }
 
-    .section-title {
-      font-size: .74rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
-      color: var(--text-2); margin: 22px 0 10px; display: flex; align-items: center; gap: 8px;
-    }
+    .section { margin-bottom: var(--s7); }
+    .wrap > .note { margin-bottom: var(--s5); }
+    .section__head { display: flex; align-items: baseline; gap: var(--s3); flex-wrap: wrap; margin-bottom: var(--s3); }
+    .section__head h2 { font-size: 15px; }
 
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+    .chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
+    .chip {
+      display: flex; align-items: center; gap: 10px; padding: 7px 14px 7px 7px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
+      color: var(--ink); text-decoration: none;
+      transition: border-color 150ms var(--ease);
+    }
+    .chip:hover { border-color: var(--accent); color: var(--ink); }
+    .chip b { font-weight: 600; }
+    .chip span { color: var(--muted); font-size: 14px; }
 
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      padding: 20px;
-      display: flex; flex-direction: column; gap: 10px;
-      transition: transform .15s ease, box-shadow .15s ease;
-      position: relative;
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--s4); }
+    .tool {
+      display: flex; flex-direction: column; gap: 10px; padding: 18px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);
+      transition: border-color 150ms var(--ease);
     }
-    .card:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(20,33,61,.08), 0 14px 34px rgba(20,33,61,.12); }
-    .card.hidden { display: none; }
-    .card-top { display: flex; align-items: center; gap: 12px; }
-    .card-icon {
-      width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
-      background: var(--accent-soft); display: flex; align-items: center; justify-content: center;
-      font-size: 1.4rem;
+    .tool:hover, .tool:focus-within { border-color: var(--border-strong); }
+    .tool__top { display: flex; align-items: center; gap: var(--s3); }
+    .tool__top h3 { font-size: 17px; letter-spacing: -0.01em; min-width: 0; }
+    .tool__top h3 a { color: inherit; text-decoration: none; }
+    .tool__top h3 a:hover { color: var(--accent); }
+    .tool__fav {
+      margin-left: auto; display: grid; place-items: center; width: 32px; height: 32px;
+      border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer;
+      transition: color 150ms var(--ease), background-color 150ms var(--ease);
     }
-    .card-icon.static { background: #eef2ff; }
-    .card h2 { font-size: 1.02rem; font-weight: 700; letter-spacing: -.01em; }
-    .card h2 a { color: inherit; text-decoration: none; }
-    .badge {
-      margin-left: auto; font-size: .68rem; font-weight: 700; letter-spacing: .04em;
-      padding: 3px 10px; border-radius: 999px; text-transform: uppercase;
-    }
-    .badge.running { color: var(--ok); background: var(--ok-bg); }
-    .badge.stopped, .badge.starting, .badge.static, .badge.exited { color: var(--idle); background: var(--idle-bg); }
-    .badge.exited { color: var(--err); background: var(--err-bg); }
-    .badge.starting { animation: pulse 1s ease-in-out infinite; }
-    @keyframes pulse { 50% { opacity: .45; } }
-    .card p.desc { color: var(--text-2); font-size: .86rem; line-height: 1.5; flex: 1; }
-    .card-foot { display: flex; gap: 10px; align-items: center; }
-    .btn {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 9px 16px; border-radius: 9px; border: none; cursor: pointer;
-      background: var(--accent); color: white; font-weight: 600; font-size: .85rem;
-      font-family: inherit; text-decoration: none;
-      transition: background .15s;
-    }
-    .btn:hover { background: var(--accent-hover); }
-    .btn.ghost { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
-    .btn.ghost:hover { background: var(--accent-soft); }
+    .tool__fav:hover { background: var(--bg); color: var(--ink); }
+    .tool__fav[aria-pressed="true"] { color: var(--accent); }
+    .tool__fav[aria-pressed="true"] .icon { fill: currentColor; }
+    .tool__desc { color: var(--muted); flex: 1; min-height: 45px; }
+    .tool__foot { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+    .tool__foot .kbd { margin-left: auto; }
+    .tool.is-off .icon-tile { background: var(--bg); color: var(--muted); }
 
-    /* favori yıldızı */
-    .fav {
-      position: absolute; top: 12px; right: 12px;
-      background: none; border: none; cursor: pointer; font-size: 1.1rem;
-      color: #cbd5e1; transition: color .12s ease, transform .12s ease; padding: 4px;
-      line-height: 1;
-    }
-    .fav:hover { transform: scale(1.15); color: var(--star); }
-    .fav.active { color: var(--star); }
-    .num-hint {
-      position: absolute; top: 14px; left: auto; right: 40px;
-      font: 700 10px/1 ui-monospace, Menlo, monospace; color: #cbd5e1;
-    }
+    .skeleton { height: 158px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--border); }
+    .skeleton::after { content: ""; display: block; width: 46%; height: 14px; margin: 28px 18px; border-radius: 7px; background: var(--bg); }
 
-    /* timeline */
-    .timeline {
-      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-      box-shadow: var(--shadow); padding: 6px 0; max-height: 260px; overflow-y: auto;
+    .events time { color: var(--muted); min-width: 92px; white-space: nowrap; }
+    .events .rows > * { display: flex; gap: var(--s4); align-items: baseline; }
+    .events b { font-weight: 600; }
+    .events .is-bad span { color: var(--danger); }
+
+    .foot { margin-top: var(--s7); color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); align-items: center; }
+    .foot .kbd { margin: 0 2px; }
+
+    @media (max-width: 720px) {
+      .bar-links .btn span { display: none; }
+      .hub-brand > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+      .search .kbd { display: none; }
+      .events time { min-width: 0; }
     }
-    .ev {
-      display: flex; align-items: center; gap: 10px; padding: 8px 16px;
-      font-size: .82rem; border-bottom: 1px solid #f1f4f8;
-    }
-    .ev:last-child { border-bottom: none; }
-    .ev .t { width: 1%; white-space: nowrap; color: var(--text-2); font: 600 11px/1 ui-monospace, Menlo, monospace; }
-    .ev .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-    .ev.started .dot, .ev.stopped .dot { background: var(--ok); }
-    .ev.crashed .dot, .ev.failed .dot { background: var(--err); }
-    .ev .who { font-weight: 800; }
-    .ev .what { color: var(--text-2); }
-    .empty {
-      grid-column: 1 / -1; text-align: center; color: var(--text-2);
-      padding: 60px 0; border: 1.5px dashed var(--border); border-radius: var(--radius);
-    }
-    .hl { margin-top: 40px; font-size: .75rem; color: var(--text-2); text-align: center; }
-    code { background: var(--idle-bg); padding: 2px 6px; border-radius: 5px; font-size: .78rem; }
-    .no-results { grid-column: 1 / -1; text-align: center; color: var(--text-2); padding: 24px 0; display: none; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <h1><span class="mark">⌘</span> POC Hub</h1>
-      <p>POC'ların tek çatı altında — ayrı deployment yok, sadece bu hub var.</p>
-    </header>
+  <header class="hub-bar">
+    <div class="hub-bar__in">
+      <h1 class="hub-brand">
+        <span class="hub-mark"><svg class="icon icon--sm" aria-hidden="true"><use href="assets/icons.svg#hub"/></svg></span>
+        <span>POC Hub</span>
+      </h1>
+      <label class="search">
+        <svg class="icon icon--sm" aria-hidden="true"><use href="assets/icons.svg#search"/></svg>
+        <span class="sr-only">Araç ara</span>
+        <input id="searchInput" type="search" placeholder="Araç ara: ad, id ya da açıklama" autocomplete="off" spellcheck="false">
+        <kbd class="kbd" aria-hidden="true">/</kbd>
+      </label>
+      <nav class="bar-links" aria-label="Hub bağlantıları">
+        <a class="btn btn--ghost" href="https://github.com/ekipspace/hub#yeni-plugin-ekleme" aria-label="Araç ekle">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="assets/icons.svg#plus"/></svg><span>Araç ekle</span>
+        </a>
+        <a class="btn btn--ghost" href="https://github.com/ekipspace/hub" aria-label="GitHub">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="assets/icons.svg#external"/></svg><span>GitHub</span>
+        </a>
+      </nav>
+    </div>
+  </header>
 
-    <div class="search-row">
-      <div class="search">
-        <span>🔍</span>
-        <input id="searchInput" type="text" placeholder="Plugin ara... (id, ad, açıklama)" autocomplete="off" />
-        <kbd>/</kbd>
+  <main class="wrap">
+    <p class="note" id="staticNote" hidden>
+      <svg class="icon icon--sm" aria-hidden="true"><use href="assets/icons.svg#info"/></svg>
+      <span>Bu, hub'ın GitHub Pages'teki statik kopyası. Sunucu gerektiren araçlar burada açılmaz; tam sürümde çalışırlar.</span>
+    </p>
+
+    <section class="section" id="recentSection" hidden aria-labelledby="recentTitle">
+      <div class="section__head"><h2 id="recentTitle">Son açtıkların</h2></div>
+      <div class="chips" id="recentChips"></div>
+    </section>
+
+    <section class="section" aria-labelledby="allTitle">
+      <div class="section__head">
+        <h2 id="allTitle">Tüm araçlar</h2>
+        <span class="muted small" id="summary"></span>
       </div>
-    </div>
+      <div class="grid" id="grid" aria-live="polite">
+        <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+      </div>
+      <div class="empty" id="noResults" hidden></div>
+    </section>
 
-    <div id="favSection" style="display:none">
-      <div class="section-title">★ Favoriler</div>
-      <div class="grid" id="favGrid"></div>
-    </div>
+    <section class="section events" id="eventsSection" hidden aria-labelledby="eventsTitle">
+      <div class="section__head">
+        <h2 id="eventsTitle">Sunucu olayları</h2>
+        <span class="muted small">Araç sunucularının başlama ve durma kayıtları</span>
+      </div>
+      <div class="card card--flush"><div class="rows" id="timeline"></div></div>
+    </section>
 
-    <div id="recentSection" style="display:none">
-      <div class="section-title">🕘 Son açılanlar</div>
-      <div class="grid" id="recentGrid"></div>
-    </div>
-
-    <div class="section-title">Tüm pluginler</div>
-    <div class="grid" id="grid">
-      <div class="empty">Yükleniyor…</div>
-    </div>
-    <div class="no-results" id="noResults">Eşleşen plugin yok 🤷</div>
-
-    <div class="section-title" style="margin-top:28px">⚡ Durum geçmişi</div>
-    <div class="timeline" id="timeline">
-      <div class="ev"><span class="what" style="padding:6px 0">Henüz olay yok — bir plugin başlatıldığında burada görünür.</span></div>
-    </div>
-
-    <div class="hl">
-      Yeni uygulama eklemek: <code>plugins.json</code>'a satır ekle + pipeline'ı çalıştır.
-      Arama için <code>/</code>, hızlı erişim için <code>1–9</code>.
-    </div>
-  </div>
+    <footer class="foot">
+      <span><kbd class="kbd">/</kbd> arama</span>
+      <span><kbd class="kbd">1</kbd>–<kbd class="kbd">9</kbd> aracı aç</span>
+      <span><kbd class="kbd">Esc</kbd> aramayı temizle</span>
+      <span>Yeni araç: <code>plugins.json</code> dosyasına bir kayıt ekle.</span>
+    </footer>
+  </main>
 
   <script>
+    /* Statik kopyada (GitHub Pages) derleme betiği window.HUB_STATIC'i doldurur;
+       tam hub'da liste ve olaylar API'den gelir. Bütün yollar görelidir. */
+    const STATIC = window.HUB_STATIC || null;
     const FAV_KEY = "hub-favorites";
     const RECENT_KEY = "hub-recent";
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const icon = (name, cls = "") => `<svg class="icon ${cls}" aria-hidden="true"><use href="assets/icons.svg#${esc(name)}"/></svg>`;
 
-    const getFavs = () => JSON.parse(localStorage.getItem(FAV_KEY) || "[]");
+    const readJSON = (key) => { try { return JSON.parse(localStorage.getItem(key) || "[]"); } catch { return []; } };
+    const getFavs = () => readJSON(FAV_KEY).filter((x) => typeof x === "string");
     const setFavs = (v) => localStorage.setItem(FAV_KEY, JSON.stringify(v));
-    const getRecent = () => JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
-
+    /* Eski kayıt biçimi sadece id dizisiydi; yenisi { id, ts } */
+    const getRecent = () => readJSON(RECENT_KEY).map((x) => (typeof x === "string" ? { id: x, ts: null } : x)).filter((x) => x && x.id);
     function pushRecent(id) {
-      const list = getRecent().filter((x) => x !== id);
-      list.unshift(id);
-      localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 3)));
+      const list = getRecent().filter((x) => x.id !== id);
+      list.unshift({ id, ts: Date.now() });
+      localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 4)));
     }
 
-    function cardHTML(p, idx) {
-      const favs = getFavs();
-      const num = idx !== undefined && idx < 9 ? `<span class="num-hint">⌘${idx + 1}</span>` : "";
+    function ago(ts) {
+      if (!ts) return "";
+      const min = Math.floor((Date.now() - ts) / 60000);
+      if (min < 1) return "az önce";
+      if (min < 60) return `${min} dk önce`;
+      const h = Math.floor(min / 60);
+      if (h < 24) return `${h} sa önce`;
+      const d = Math.floor(h / 24);
+      return d === 1 ? "dün" : `${d} gün önce`;
+    }
+
+    const STATUS = {
+      static: ["Tarayıcıda", "status--on"],
+      local: ["Tek cihaz modu", "status--on"],
+      running: ["Çalışıyor", "status--on"],
+      stopped: ["Uykuda", ""],
+      starting: ["Başlatılıyor", "status--busy"],
+      exited: ["Çöktü", "status--bad"],
+      unhealthy: ["Yanıt vermiyor", "status--bad"],
+      "needs-server": ["Sunucu gerekir", ""],
+    };
+    const TITLE = {
+      stopped: "İlk açılışta sunucusu kendiliğinden başlar",
+      local: "Sunucu olmadan çalışır; pano sadece bu tarayıcıda saklanır",
+      "needs-server": "Bu araç sadece tam hub'da çalışır",
+    };
+
+    let plugins = [];
+    let lastJSON = "";
+    let lastEvents = "";
+
+    const openable = (p) => p.status !== "needs-server";
+    const urlOf = (p) => `apps/${encodeURIComponent(p.id)}/`;
+
+    function toolHTML(p, key) {
+      const fav = getFavs().includes(p.id);
+      const [label, cls] = STATUS[p.status] || [p.status, ""];
+      const can = openable(p);
+      const title = can ? `<a href="${urlOf(p)}" data-role="open">${esc(p.name)}</a>` : esc(p.name);
+      const start = !STATIC && p.hasBackend && p.status !== "running" && p.status !== "starting"
+        ? `<button class="btn" data-role="start">Başlat</button>` : "";
       return `
-        <div class="card" data-id="${p.id}">
-          <button class="fav ${favs.includes(p.id) ? "active" : ""}" data-role="fav" data-id="${p.id}" title="Favorilere ekle/çıkar">★</button>
-          ${num}
-          <div class="card-top">
-            <div class="card-icon ${p.status === "static" ? "static" : ""}">${p.icon || "📦"}</div>
-            <h2><a href="${p.url}">${p.name}</a></h2>
-            <span class="badge ${p.status}" data-role="badge">${p.status}</span>
+        <article class="tool ${can ? "" : "is-off"}" data-id="${esc(p.id)}">
+          <div class="tool__top">
+            <span class="icon-tile">${icon(p.icon || "tool", "icon--lg")}</span>
+            <h3>${title}</h3>
+            <button class="tool__fav" data-role="fav" aria-pressed="${fav}" aria-label="${esc(p.name)}: ${fav ? "favorilerden çıkar" : "favorilere ekle"}" title="${fav ? "Favorilerden çıkar" : "Favorilere ekle"}">${icon("star")}</button>
           </div>
-          <p class="desc">${p.description || ""}</p>
-          <div class="card-foot">
-            <a class="btn" href="${p.url}" data-role="open">Aç →</a>
-            ${p.hasBackend ? '<button class="btn ghost" data-role="start" data-id="' + p.id + '">Başlat</button>' : ""}
+          <p class="tool__desc">${esc(p.description)}</p>
+          <div class="tool__foot">
+            ${can ? `<a class="btn btn--primary" href="${urlOf(p)}" data-role="open">Aç</a>` : `<button class="btn" disabled>Aç</button>`}
+            ${start}
+            <span class="status ${cls}" ${TITLE[p.status] ? `title="${TITLE[p.status]}"` : ""}>${esc(label)}</span>
+            ${key ? `<kbd class="kbd" title="Klavye kısayolu">${key}</kbd>` : ""}
           </div>
-        </div>`;
+        </article>`;
     }
 
-    function bindCardEvents(container) {
-      container.querySelectorAll("[data-role=fav]").forEach((btn) => {
-        btn.addEventListener("click", (e) => {
-          e.preventDefault();
-          const id = btn.dataset.id;
-          const favs = getFavs();
-          const i = favs.indexOf(id);
-          if (i >= 0) favs.splice(i, 1); else favs.push(id);
-          setFavs(favs);
-          load();
-        });
-      });
-      container.querySelectorAll("[data-role=start]").forEach((btn) => {
-        btn.addEventListener("click", async () => {
-          const id = btn.dataset.id;
-          btn.textContent = "Başlatılıyor…";
-          try {
-            await fetch(`/api/plugins/${id}/start`, { method: "POST" });
-            btn.textContent = "✓ Çalışıyor";
-            pushRecent(id);
-            load();
-          } catch {
-            btn.textContent = "Hata";
-          }
-        });
-      });
-      // Aç linke tıklayınca "son açılanlar"a ekle
-      container.querySelectorAll("[data-role=open]").forEach((a) => {
-        a.addEventListener("click", () => {
-          const card = a.closest(".card");
-          if (card) pushRecent(card.dataset.id);
-        });
-      });
+    function render() {
+      const grid = $("grid");
+      const q = $("searchInput").value.trim().toLocaleLowerCase("tr");
+      const favs = getFavs();
+
+      if (!plugins.length) {
+        grid.innerHTML = "";
+        $("noResults").hidden = false;
+        $("noResults").innerHTML = "<strong>Henüz araç yok.</strong> İlkini eklemek için <code>plugins.json</code> dosyasına bir kayıt yaz.";
+        $("summary").textContent = "";
+        return;
+      }
+
+      /* favoriler önce, gerisi plugins.json sırasıyla */
+      const ordered = [...plugins].sort((a, b) => favs.includes(b.id) - favs.includes(a.id));
+      const shown = ordered.filter((p) => !q || [p.id, p.name, p.description].some((s) => String(s || "").toLocaleLowerCase("tr").includes(q)));
+
+      let n = 0;
+      grid.innerHTML = shown.map((p) => toolHTML(p, openable(p) && n < 9 ? ++n : 0)).join("");
+
+      $("noResults").hidden = shown.length > 0;
+      if (!shown.length) {
+        $("noResults").innerHTML = `<strong>“${esc($("searchInput").value.trim())}” ile eşleşen araç yok.</strong> Aramayı temizlemek için <kbd class="kbd">Esc</kbd>.`;
+      }
+
+      if (STATIC) {
+        const here = plugins.filter(openable).length;
+        $("summary").textContent = `${plugins.length} araç · ${here} burada açılır, ${plugins.length - here} sunucu gerekir`;
+      } else {
+        const inBrowser = plugins.filter((p) => !p.hasBackend).length;
+        $("summary").textContent = `${plugins.length} araç · ${inBrowser} tarayıcıda, ${plugins.length - inBrowser} sunucuda çalışır`;
+      }
+
+      /* son açılanlar */
+      const recent = getRecent().map((r) => ({ r, p: plugins.find((x) => x.id === r.id) })).filter((x) => x.p && openable(x.p));
+      $("recentSection").hidden = recent.length === 0;
+      $("recentChips").innerHTML = recent.map(({ r, p }) => `
+        <a class="chip" href="${urlOf(p)}" data-role="open" data-id="${esc(p.id)}">
+          <span class="icon-tile icon-tile--sm">${icon(p.icon || "tool", "icon--sm")}</span>
+          <b>${esc(p.name)}</b>${r.ts ? `<span>${ago(r.ts)}</span>` : ""}
+        </a>`).join("");
     }
 
     async function load() {
-      const grid = document.getElementById("grid");
+      if (STATIC) {
+        plugins = STATIC.plugins || [];
+        $("staticNote").hidden = !plugins.some((p) => p.status === "needs-server");
+        render();
+        return;
+      }
       try {
-        const res = await fetch("/api/plugins");
-        const plugins = await res.json();
-
-        if (!plugins.length) {
-          grid.innerHTML = '<div class="empty">Henüz plugin yok — <code>plugins.json</code>\'a ekleyin.</div>';
-          return;
-        }
-
-        const favs = getFavs();
-        const favPlugins = favs.map((id) => plugins.find((p) => p.id === id)).filter(Boolean);
-        const recentIds = getRecent();
-        const recentPlugins = recentIds.map((id) => plugins.find((p) => p.id === id)).filter(Boolean);
-
-        // ana grid: favoriler hariç (favoriler üstte ayrı)
-        const rest = plugins.filter((p) => !favs.includes(p.id));
-
-        const favSection = document.getElementById("favSection");
-        favSection.style.display = favPlugins.length ? "" : "none";
-        if (favPlugins.length) {
-          document.getElementById("favGrid").innerHTML = favPlugins.map((p) => cardHTML(p)).join("");
-          bindCardEvents(document.getElementById("favGrid"));
-        }
-
-        const recentSection = document.getElementById("recentSection");
-        recentSection.style.display = recentPlugins.length ? "" : "none";
-        if (recentPlugins.length) {
-          document.getElementById("recentGrid").innerHTML = recentPlugins.map((p) => cardHTML(p)).join("");
-          bindCardEvents(document.getElementById("recentGrid"));
-        }
-
-        grid.innerHTML = rest.map((p, i) => cardHTML(p, i)).join("") || '<div class="empty">Tüm pluginler favorilerde.</div>';
-        bindCardEvents(grid);
-
-        applyFilter(); // mevcut arama sorgusuna göre göster/gizle
+        const res = await fetch("api/plugins");
+        if (!res.ok) throw new Error(res.status);
+        const text = await res.text();
+        if (text === lastJSON) return; // değişmediyse dokunma: odak ve hover korunur
+        lastJSON = text;
+        plugins = JSON.parse(text);
+        render();
       } catch {
-        grid.innerHTML = '<div class="empty">Hub API\'ye ulaşılamadı.</div>';
+        if (lastJSON) return; // geçici kesinti: eldeki listeyi koru
+        $("grid").innerHTML = "";
+        $("noResults").hidden = false;
+        $("noResults").innerHTML = `<strong>Hub sunucusuna ulaşılamadı.</strong> Hub'ın çalıştığını kontrol et. <button class="btn btn--sm" id="retry">Yeniden dene</button>`;
+        $("retry").addEventListener("click", load);
       }
     }
 
     async function loadTimeline() {
+      if (STATIC) return;
       try {
-        const res = await fetch("/api/plugins/all/events");
-        const events = await res.json();
-        const tl = document.getElementById("timeline");
-        if (!events.length) {
-          tl.innerHTML = '<div class="ev"><span class="what" style="padding:6px 0">Henüz olay yok — bir plugin başlatıldığında burada görünür.</span></div>';
-          return;
-        }
-        const label = { started: "başladı", stopped: "durduruldu", crashed: "çöktü", failed: "hata verdi" };
-        tl.innerHTML = events.slice(0, 30).map((e) => {
-          const time = new Date(e.ts).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-          return `<div class="ev ${e.type}">
-            <span class="t">${time}</span>
-            <span class="dot"></span>
-            <span class="who">${e.pluginId}</span>
-            <span class="what">${label[e.type] || e.type}${e.detail ? " — " + e.detail : ""}</span>
-          </div>`;
-        }).join("");
-      } catch {
-        /* sessiz: timeline kritik değil */
-      }
+        const res = await fetch("api/plugins/all/events");
+        const text = await res.text();
+        if (text === lastEvents) return;
+        lastEvents = text;
+        const events = JSON.parse(text);
+        const label = { started: "başladı", stopped: "durdu", crashed: "çöktü", failed: "başlatılamadı" };
+        $("eventsSection").hidden = false;
+        $("timeline").innerHTML = events.length
+          ? events.slice(0, 30).map((e) => {
+              const time = new Date(e.ts).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+              const bad = e.type === "crashed" || e.type === "failed";
+              return `<div class="${bad ? "is-bad" : ""}"><time class="num">${time}</time><div><b>${esc(e.pluginId)}</b> <span class="muted">${esc(label[e.type] || e.type)}${e.detail ? ": " + esc(e.detail) : ""}</span></div></div>`;
+            }).join("")
+          : `<div class="muted">Henüz olay yok. Bir aracın sunucusu başladığında burada görünür.</div>`;
+      } catch { /* olay listesi kritik değil */ }
     }
 
-    /* ---------- Arama ---------- */
-    function applyFilter() {
-      const q = document.getElementById("searchInput").value.trim().toLowerCase();
-      let visible = 0;
-      document.querySelectorAll(".grid .card").forEach((card) => {
-        const id = card.dataset.id;
-        const match = !q ||
-          id.toLowerCase().includes(q) ||
-          card.querySelector("h2").textContent.toLowerCase().includes(q) ||
-          (card.querySelector(".desc")?.textContent.toLowerCase().includes(q) ?? false);
-        card.classList.toggle("hidden", !match);
-        if (match) visible++;
-      });
-      document.getElementById("noResults").style.display = visible === 0 ? "block" : "none";
-    }
-    document.getElementById("searchInput").addEventListener("input", applyFilter);
-
-    /* ---------- Klavye kısayolları ---------- */
-    document.addEventListener("keydown", (e) => {
-      const inInput = ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName);
-      const search = document.getElementById("searchInput");
-
-      if (e.key === "/" && !inInput) {
-        e.preventDefault();
-        search.focus();
-        return;
+    /* ---------- Etkileşim (tek dinleyici, yeniden çizimden etkilenmez) ---------- */
+    document.addEventListener("click", async (e) => {
+      const el = e.target.closest("[data-role]");
+      if (!el) return;
+      const id = (el.closest("[data-id]") || el).dataset.id;
+      if (el.dataset.role === "open") pushRecent(id);
+      if (el.dataset.role === "fav") {
+        const favs = getFavs();
+        const i = favs.indexOf(id);
+        if (i >= 0) favs.splice(i, 1); else favs.push(id);
+        setFavs(favs);
+        render();
+        document.querySelector(`.tool[data-id="${CSS.escape(id)}"] [data-role=fav]`)?.focus();
       }
-      if (e.key === "Escape" && document.activeElement === search) {
-        search.value = "";
-        applyFilter();
-        search.blur();
-        return;
-      }
-      // 1-9: görünen sırayla plugin aç (arama filtresi dahil)
-      if (/^[1-9]$/.test(e.key) && !inInput && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        const cards = [...document.querySelectorAll("#grid .card:not(.hidden)")];
-        const card = cards[parseInt(e.key, 10) - 1];
-        if (card) {
-          const link = card.querySelector("[data-role=open]");
-          if (link) { pushRecent(card.dataset.id); location.href = link.getAttribute("href"); }
+      if (el.dataset.role === "start") {
+        el.disabled = true;
+        el.setAttribute("aria-busy", "true");
+        el.textContent = "Başlatılıyor…";
+        try {
+          const res = await fetch(`api/plugins/${encodeURIComponent(id)}/start`, { method: "POST" });
+          if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.status);
+        } catch {
+          el.removeAttribute("aria-busy");
+          el.disabled = false;
+          el.textContent = "Başlatılamadı, yeniden dene";
         }
+        lastJSON = "";
+        load();
+        loadTimeline();
       }
     });
 
+    $("searchInput").addEventListener("input", render);
+
+    document.addEventListener("keydown", (e) => {
+      const search = $("searchInput");
+      const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName);
+      if (e.key === "/" && !typing) { e.preventDefault(); search.focus(); search.select(); return; }
+      if (e.key === "Escape" && document.activeElement === search) { search.value = ""; render(); search.blur(); return; }
+      if (/^[1-9]$/.test(e.key) && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const link = [...document.querySelectorAll("#grid .tool .btn--primary[data-role=open]")][Number(e.key) - 1];
+        if (link) { pushRecent(link.closest("[data-id]").dataset.id); location.href = link.href; }
+      }
+    });
+
+    /* bfcache'ten dönünce "son açtıkların" güncel olsun */
+    window.addEventListener("pageshow", (e) => { if (e.persisted) render(); });
+
     load();
     loadTimeline();
-    setInterval(() => { load(); loadTimeline(); }, 5000);
+    if (!STATIC) setInterval(() => { load(); loadTimeline(); }, 5000);
   </script>
 </body>
 </html>
