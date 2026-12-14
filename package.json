@@ -6,7 +6,9 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "build:plugins": "node scripts/build-plugins.js"
+    "build:plugins": "node scripts/build-plugins.js",
+    "build:pages": "node scripts/build-pages.js",
+    "preview:pages": "node scripts/preview-pages.js"
   },
   "dependencies": {
     "http-proxy": "^1.18.1"

@@ -3,8 +3,9 @@
     {
       "id": "retro-board",
       "name": "Retro Board",
-      "description": "Ekip retro panosu — Vue 3 frontend, Node WS backend (in-memory, DB yok)",
-      "icon": "🗂️",
+      "description": "Ekip retro panosu: şablonlu kolonlar, kartlar, PDF çıktısı. Canlı ve çok kullanıcılı.",
+      "icon": "retro-board",
+      "pages": "local",
       "root": "plugins/retro-board",
       "dist": "plugins/retro-board/dist",
       "backend": {
@@ -20,8 +21,9 @@
     {
       "id": "bruno-syncer",
       "name": "Bruno Syncer",
-      "description": "Swagger/OpenAPI spec'lerini Bruno koleksiyonlarıyla senkronize eder (FastAPI)",
-      "icon": "🔄",
+      "description": "Swagger/OpenAPI tanımlarını Bruno koleksiyonlarıyla eşitler.",
+      "icon": "bruno-syncer",
+      "pages": false,
       "root": "plugins/bruno-syncer",
       "dist": null,
       "pathRewrite": true,
@@ -45,8 +47,9 @@
     {
       "id": "text-diff",
       "name": "Text Diff",
-      "description": "İki metni karşılaştırır, satır ve sözcük farklarını highlight eder (framework'süz, sıfır bağımlılık)",
-      "icon": "⇄",
+      "description": "İki metni karşılaştırır, satır ve sözcük farklarını gösterir.",
+      "icon": "text-diff",
+      "pages": true,
       "root": "plugins/text-diff",
       "dist": "plugins/text-diff/dist",
       "backend": {
@@ -56,8 +59,9 @@
     {
       "id": "dev-toolbox",
       "name": "Dev Toolbox",
-      "description": "JSON/XML format-doğrula, Base64/URL, JWT decode, SHA-256, UUID, timestamp dönüşümleri",
-      "icon": "🧰",
+      "description": "JSON ve XML biçimlendirme, Base64/URL, JWT çözme, SHA-256, UUID, zaman damgası.",
+      "icon": "dev-toolbox",
+      "pages": true,
       "root": "plugins/dev-toolbox",
       "dist": "plugins/dev-toolbox/dist",
       "backend": {
@@ -67,17 +71,22 @@
     {
       "id": "mock-api",
       "name": "Mock API",
-      "description": "Frontend beklemeden sahte endpoint'ler — şablonlu JSON, delay/status simülasyonu",
-      "icon": "🧪",
+      "description": "Backend beklemeden sahte endpoint: şablonlu JSON, gecikme ve durum kodu.",
+      "icon": "mock-api",
+      "pages": false,
       "root": "plugins/mock-api",
       "dist": "plugins/mock-api/public",
       "backend": {
         "enabled": true,
         "command": "node",
-        "args": ["server.js"],
+        "args": [
+          "server.js"
+        ],
         "port": 4103,
         "env": {},
-        "routes": ["/m"]
+        "routes": [
+          "/m"
+        ]
       }
     }
   ]

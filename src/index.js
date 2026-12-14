@@ -1,5 +1,6 @@
 /* POC Hub entrypoint:
    - /            : landing (plugin kataloğu)
+   - /assets/*    : ortak tasarım sistemi (hub.css, fontlar, ikonlar)
    - /api/plugins : plugin listesi + durum
    - /apps/:id/*  : plugin frontend statik dosyaları
    - /apps/:id/api/* ve /apps/:id/ws : backend child process'e proxy */
@@ -11,6 +12,7 @@ const httpProxy = require("http-proxy");
 
 const { Registry } = require("./registry");
 const { PluginSupervisor } = require("./supervisor");
+const { withReturnLink } = require("./return-link");
 
 const PORT = process.env.PORT || 4100;
 
@@ -52,18 +54,10 @@ function send(res, code, body, type = "application/json") {
 async function pluginStatus(id) {
   const plugin = registry.get(id);
   if (!plugin) return null;
-  let status = "stopped";
-  if (!plugin.backend || !plugin.backend.enabled) {
-    status = "static";
-  } else {
-    try {
-      // statü sorgusu backend'i tetiklemez; sadece running ise probe eder
-      const running = supervisor.status(id) === "running";
-      status = running ? "running" : "stopped";
-    } catch {
-      status = "stopped";
-    }
-  }
+  // statü sorgusu backend'i tetiklemez; supervisor ne biliyorsa onu döner
+  // (stopped | starting | running | exited | unhealthy), backend yoksa "static"
+  const hasBackend = !!(plugin.backend && plugin.backend.enabled);
+  const status = hasBackend ? supervisor.status(id) : "static";
   return {
     id,
     name: plugin.name,
@@ -71,7 +65,7 @@ async function pluginStatus(id) {
     icon: plugin.icon,
     status,
     url: `/apps/${id}/`,
-    hasBackend: !!(plugin.backend && plugin.backend.enabled),
+    hasBackend,
   };
 }
 
@@ -91,15 +85,8 @@ function serveStatic(req, res, plugin, pathname) {
   const injectBar = (res, code, htmlPath) => {
     fs.readFile(htmlPath, (err, data) => {
       if (err) return send(res, 500, "500");
-      let html = data.toString("utf8");
-      const bar = hubReturnBar(plugin.id);
-      if (html.includes("</body>")) {
-        html = html.replace("</body>", `${bar}</body>`);
-      } else {
-        html += bar;
-      }
       res.writeHead(code, { "Content-Type": MIME[".html"] });
-      res.end(html);
+      res.end(withReturnLink(data.toString("utf8")));
     });
   };
 
@@ -132,50 +119,10 @@ function serveStatic(req, res, plugin, pathname) {
   });
 }
 
-/* Plugin'e geri dönüş çubuğu: hub, servis ettiği her plugin HTML'ine bu snippet'i
-   enjekte eder. Buton sağ altta, hub'dan gelindiyse (referrer kontrolü) gösterilir;
-   plugin'in kendi header'ını/logo'sunu kapatmaz. */
-function hubReturnBar(pluginId) {
-  return `
-<script data-hub-bar>
-(function () {
-  if (window.__hubBar) return;
-  window.__hubBar = true;
-
-  // Sadece hub'dan navigasyonla gelindiyse göster; link direkt paylaşılırsa
-  // kullanıcının ekranda zaten hub bağlamı vardır, buton gürültü olur.
-  var fromHub = false;
-  try { fromHub = document.referrer.indexOf(location.host) !== -1; } catch (e) {}
-
-  if (!fromHub) return;
-
-  var s = document.createElement("style");
-  s.textContent = [
-    "#hub-return-bar{position:fixed;bottom:18px;right:18px;z-index:2147483000;",
-    "display:flex;align-items:center;gap:7px;padding:9px 15px;border-radius:999px;",
-    "background:#14213d;color:#fff;font:600 13px/1 -apple-system,'Segoe UI',sans-serif;",
-    "border:none;box-shadow:0 6px 20px rgba(20,33,61,.32);cursor:pointer;",
-    "text-decoration:none;opacity:.78;transition:opacity .15s, transform .15s;}",
-    "#hub-return-bar:hover{opacity:1;transform:translateY(-2px);}",
-    "@media print{#hub-return-bar{display:none}}"
-  ].join("");
-  document.head.appendChild(s);
-
-  var a = document.createElement("a");
-  a.id = "hub-return-bar";
-  a.href = "/";
-  a.title = "POC Hub kataloğuna dön";
-  a.innerHTML = "&#8962; <span>Hub</span>";
-  document.body.appendChild(a);
-})();
-</script>`;
-}
-
 /* HTML response gövdesinde absolut yolları plugin prefix'iyle yeniden yazar.
    Backend'den gelen statik frontend'i hub altındayken çalışır yapmak için. */
 function proxyHTML(req, res, plugin) {
   const prefix = `/apps/${plugin.id}`;
-  const returnBar = hubReturnBar(plugin.id);
   const backendReq = http.request(
     {
       host: "127.0.0.1",
@@ -197,12 +144,7 @@ function proxyHTML(req, res, plugin) {
             .replace(/(['"`])\/api\//g, `$1${prefix}/api/`)
             // href="/..." / src="/..." kalıntıları
             .replace(/(href|src)=("|')\/(?!\/)/g, `$1=$2${prefix}/`);
-          // </body> öncesine geri dönüş çubuğunu enjekte et
-          if (html.includes("</body>")) {
-            html = html.replace("</body>", `${returnBar}</body>`);
-          } else {
-            html += returnBar;
-          }
+          html = withReturnLink(html);
           res.writeHead(backendRes.statusCode, {
             ...backendRes.headers,
             "content-length": Buffer.byteLength(html),
@@ -231,6 +173,21 @@ const server = http.createServer(async (req, res) => {
   if (pathname === "/" || pathname === "/index.html") {
     res.writeHead(200, { "Content-Type": MIME[".html"] });
     return fs.createReadStream(path.resolve(__dirname, "../public/index.html")).pipe(res);
+  }
+
+  /* ---- Ortak tasarım sistemi: public/assets ---- */
+  if (pathname.startsWith("/assets/")) {
+    const root = path.resolve(__dirname, "../public/assets");
+    const filePath = path.join(root, decodeURIComponent(pathname.slice("/assets/".length)));
+    if (!filePath.startsWith(root + path.sep)) return send(res, 403, JSON.stringify({ error: "forbidden" }));
+    return fs.stat(filePath, (err, stat) => {
+      if (err || !stat.isFile()) return send(res, 404, "404", "text/plain");
+      res.writeHead(200, {
+        "Content-Type": MIME[path.extname(filePath).toLowerCase()] || "application/octet-stream",
+        "Cache-Control": "public, max-age=300",
+      });
+      fs.createReadStream(filePath).pipe(res);
+    });
   }
 
   if (pathname === "/api/plugins" && req.method === "GET") {
