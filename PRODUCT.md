@@ -51,7 +51,9 @@ first use and proxies on the same origin. Adding a tool is one entry in `plugins
 - Gamehub is Kıraathane (the team's party-game site, a separate repository) opened as a plugin.
   The hub fetches it at a pinned commit and builds it; it has no backend, and devices at a table
   talk over Supabase Realtime on the static copy and in the full hub alike. Without Supabase it
-  only works between tabs of one browser.
+  only works between tabs of one browser. **It is switched off for now** (`"enabled": false` in
+  `plugins.json`): the owner saw it working on the static copy and chose not to release it yet,
+  so it is absent from the catalogue everywhere until that line is removed.
 - **Confirmed for the first stage:** on GitHub Pages, Mock API and Bruno Syncer may be missing.
   Supabase (free plan) is the chosen way to cover server work there; Retro Board and Mock API
   use it. Bruno Syncer works on a local folder and cannot move to it.
