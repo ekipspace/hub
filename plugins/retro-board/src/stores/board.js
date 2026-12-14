@@ -1,9 +1,30 @@
 import { defineStore } from "pinia";
+import { withBase, wsUrl, HOME_URL } from "../base";
+import { buildLocalBoard } from "../templates";
 
 const NAME_KEY = "retro-board-name";
+const LOCAL_KEY = "retro-board-local-v1";
 
 function makeId() {
   return crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random());
+}
+
+/* localStorage kapalı olabilir (gizli pencere, kurum politikası): hata sayfayı düşürmesin */
+function readStorage(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key, value) {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export const useBoardStore = defineStore("board", {
@@ -14,84 +35,133 @@ export const useBoardStore = defineStore("board", {
     items: [],
     participants: [],
     me: null,
+    myName: "",
+    ready: false,
+    /* Sunucu durumu: "hub" (backend var), "static" (GitHub Pages kopyası, backend hiç yok),
+       "offline" (backend olmalıydı ama yanıt vermiyor), "unknown" (henüz bakılmadı) */
+    mode: "unknown",
     connected: false,
+    reconnecting: false,
+    roomGone: false,
     notFound: false,
-    gif: { open: false, colKey: null, list: [], loading: false, picked: null },
+    gif: { open: false, colKey: null, list: [], loading: false, error: "", picked: null },
+    features: { gifs: true },
     queue: [],
     ws: null,
-    pendingName: null,
   }),
 
   getters: {
+    backend: (s) => s.mode === "hub",
+    hasBoard: (s) => s.columns.length > 0,
     isActionCol: (s) => (colKey) => {
       const col = s.columns.find((c) => c.key === colKey);
       return !!col && /action/i.test(col.label);
     },
     itemsByCol: (s) => (colKey) => s.items.filter((i) => i.col === colKey),
-    accentOf: (s) => (colKey) => {
-      const col = s.columns.find((c) => c.key === colKey);
-      return col ? col.accent : "#3b76c4";
-    },
+    pickedGifFor: (s) => (colKey) => (s.gif.picked && s.gif.picked.colKey === colKey ? s.gif.picked : null),
   },
 
   actions: {
     /* ---------- Başlatma ---------- */
     async init() {
-      if (!this.roomId) {
-        // Yerel mod: localStorage'tan yükle
-        try {
-          const raw = localStorage.getItem("retro-board-local-v1");
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            this.title = parsed.title || this.title;
-            this.columns = parsed.columns || [];
-            this.items = parsed.items || [];
-          }
-        } catch {}
-        return;
-      }
+      await this.loadFeatures();
       try {
-        const res = await fetch(`/api/rooms/${this.roomId}`);
+        if (!this.roomId) {
+          this.loadLocal();
+          return;
+        }
+        // Oda linki sunucu ister; sunucu yoksa arayüz bunu açıkça söyler (App.vue)
+        if (!this.backend) return;
+        await this.loadRoom();
+      } finally {
+        this.ready = true;
+      }
+    },
+
+    /* Backend var mı? Hub'da /api/features backend'e gider ve { gifs } döner.
+       Statik kopyada aynı adres public/api/features dosyasıdır ve { static: true } döner;
+       böylece sunucusuz ortamda tek bir başarısız istek bile atılmaz. */
+    async loadFeatures() {
+      try {
+        const res = await fetch(withBase("/api/features"), { cache: "no-store" });
+        if (!res.ok) throw new Error(String(res.status));
+        const data = await res.json();
+        if (data && data.static) {
+          this.mode = "static";
+          this.features = { ...this.features, gifs: false };
+          return;
+        }
+        this.mode = "hub";
+        this.features = { ...this.features, ...data };
+      } catch {
+        this.mode = "offline";
+        this.features = { ...this.features, gifs: false };
+      }
+    },
+
+    loadLocal() {
+      try {
+        const raw = readStorage(LOCAL_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          this.title = parsed.title || this.title;
+          this.columns = Array.isArray(parsed.columns) ? parsed.columns : [];
+          this.items = Array.isArray(parsed.items) ? parsed.items : [];
+        }
+      } catch {}
+    },
+
+    async loadRoom() {
+      try {
+        const res = await fetch(withBase(`/api/rooms/${encodeURIComponent(this.roomId)}`));
         if (res.status === 404) {
           this.notFound = true;
           return;
         }
+        if (!res.ok) throw new Error(String(res.status));
         const data = await res.json();
         this.title = data.title || "Retro";
         this.columns = data.columns || [];
         this.items = data.items || [];
         this.participants = data.participants || [];
-        this.connectWs();
       } catch {
-        this.connectWs(); // hata olsa da WS'i dene
+        // geçici hata: WebSocket yeniden dener, "sync" mesajı durumu getirir
       }
+      this.connectWs();
     },
 
     saveLocal() {
       if (!this.roomId) {
-        localStorage.setItem(
-          "retro-board-local-v1",
-          JSON.stringify({ title: this.title, columns: this.columns, items: this.items })
-        );
+        writeStorage(LOCAL_KEY, JSON.stringify({ title: this.title, columns: this.columns, items: this.items }));
       }
     },
 
     /* ---------- WebSocket ---------- */
     connectWs() {
-      const proto = location.protocol === "https:" ? "wss" : "ws";
-      this.ws = new WebSocket(`${proto}://${location.host}/ws?room=${this.roomId}`);
+      let ws;
+      try {
+        ws = new WebSocket(wsUrl(`/ws?room=${encodeURIComponent(this.roomId)}`));
+      } catch {
+        this.scheduleReconnect();
+        return;
+      }
+      this.ws = ws;
 
-      this.ws.onopen = () => {
+      ws.onopen = () => {
         this.connected = true;
-        if (this.pendingName) {
-          this.joinAs(this.pendingName);
-          this.pendingName = null;
-        }
+        this.reconnecting = false;
+        // Yeniden bağlanınca sunucu katılımcıyı unutmuştur: adı tekrar bildir
+        if (this.myName) ws.send(JSON.stringify({ type: "join", name: this.myName }));
         this.flushQueue();
       };
 
-      this.ws.onmessage = (e) => {
-        const m = JSON.parse(e.data);
+      ws.onmessage = (e) => {
+        let m;
+        try {
+          m = JSON.parse(e.data);
+        } catch {
+          return;
+        }
         switch (m.type) {
           case "sync":
             this.title = m.title;
@@ -101,6 +171,10 @@ export const useBoardStore = defineStore("board", {
             break;
           case "you":
             this.me = m.participant;
+            // Sunucu "joined" mesajını katılana göndermez: kendimizi listeye ekle
+            if (!this.participants.some((p) => p.id === m.participant.id)) {
+              this.participants = [...this.participants, m.participant];
+            }
             break;
           case "joined":
           case "left":
@@ -134,20 +208,39 @@ export const useBoardStore = defineStore("board", {
         }
       };
 
-      this.ws.onclose = (e) => {
+      ws.onclose = (e) => {
+        if (this.ws !== ws) return;
         this.connected = false;
-        if (e.code === 4004) return;
-        if (!this._reconnect) {
-          this._reconnect = setTimeout(() => {
-            this._reconnect = null;
-            this.connectWs();
-          }, 2000);
+        if (e.code === 4004) {
+          // Oda sunucuda yok. Board ekrandaysa içerik kalsın (PDF alınabilsin), değilse "bulunamadı".
+          this.reconnecting = false;
+          this.queue = [];
+          if (this.columns.length) {
+            this.roomGone = true;
+            this.participants = [];
+            this.me = null;
+          } else {
+            this.notFound = true;
+          }
+          return;
         }
+        this.scheduleReconnect();
       };
-      this.ws.onerror = () => this.ws.close();
+      ws.onerror = () => ws.close();
+    },
+
+    scheduleReconnect() {
+      this.reconnecting = true;
+      if (!this._reconnect) {
+        this._reconnect = setTimeout(() => {
+          this._reconnect = null;
+          this.connectWs();
+        }, 2000);
+      }
     },
 
     send(msg) {
+      if (this.roomGone) return; // oda kapandı: gönderilecek yer yok
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
         this.ws.send(JSON.stringify(msg));
       } else {
@@ -164,19 +257,19 @@ export const useBoardStore = defineStore("board", {
     /* ---------- Katılım ---------- */
     joinAs(name) {
       this.me = null;
+      this.myName = name;
+      // Bağlantı henüz açık değilse ad, bağlantı açılınca bildirilir (ws.onopen)
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-        this.send({ type: "join", name });
-      } else {
-        this.pendingName = name;
+        this.ws.send(JSON.stringify({ type: "join", name }));
       }
     },
 
     getSavedName() {
-      return localStorage.getItem(NAME_KEY) || "";
+      return readStorage(NAME_KEY) || "";
     },
 
     saveName(name) {
-      localStorage.setItem(NAME_KEY, name);
+      writeStorage(NAME_KEY, name);
       this.joinAs(name);
     },
 
@@ -217,6 +310,7 @@ export const useBoardStore = defineStore("board", {
     },
 
     setTitle(t) {
+      if (t === this.title) return;
       this.title = t;
       if (this.roomId) this.send({ type: "title", title: t });
       else this.saveLocal();
@@ -228,19 +322,45 @@ export const useBoardStore = defineStore("board", {
       else this.saveLocal();
     },
 
-    /* ---------- Oda ---------- */
-    async createRoom(templateId) {
-      const res = await fetch("/api/rooms", {
+    /* ---------- Board / oda ---------- */
+    /* Sunucu varsa paylaşılan oda açar ve o odaya gider; yoksa board'u bu cihazda kurar.
+       Sunucu hatasında exception fırlatır, çağıran (TemplateDialog) mesajı gösterir. */
+    async createRoom(templateId, customColumns) {
+      if (!this.backend) {
+        this.createLocalBoard(templateId, customColumns);
+        return "local";
+      }
+      const body = { templateId };
+      if (templateId === "custom" && Array.isArray(customColumns)) body.columns = customColumns;
+      const res = await fetch(withBase("/api/rooms"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ templateId }),
+        body: JSON.stringify(body),
       });
+      if (!res.ok) throw new Error(`sunucu ${res.status} yanıtı verdi`);
       const { id } = await res.json();
-      location.href = `/?room=${id}`;
+      if (!id) throw new Error("sunucu oda numarası döndürmedi");
+      location.href = `${HOME_URL}?room=${encodeURIComponent(id)}`;
+      return "room";
+    },
+
+    /* Tek cihaz modu: board localStorage'ta tutulur, başkası göremez. */
+    createLocalBoard(templateId, customColumns) {
+      const board = buildLocalBoard(templateId, customColumns);
+      const saved = writeStorage(LOCAL_KEY, JSON.stringify({ title: board.title, columns: board.columns, items: [] }));
+      if (this.roomId) {
+        // Bir oda adresindeysek yerel board'a geçmek için adresi temizle
+        if (saved) location.href = HOME_URL;
+        return;
+      }
+      this.title = board.title;
+      this.columns = board.columns;
+      this.items = [];
+      this.gif.picked = null;
     },
 
     async shareLink() {
-      const url = `${location.origin}/?room=${this.roomId}`;
+      const url = `${location.origin}${HOME_URL}?room=${encodeURIComponent(this.roomId)}`;
       try {
         await navigator.clipboard.writeText(url);
         return true;
@@ -251,31 +371,39 @@ export const useBoardStore = defineStore("board", {
     },
 
     /* ---------- GIF ---------- */
-    async openGifPicker(colKey) {
-      this.gif.open = true;
+    openGifPicker(colKey) {
+      if (!this.features.gifs) return;
       this.gif.colKey = colKey;
-      await this.searchGifs("");
+      this.gif.open = true; // arama, pencere açılınca GifPicker tarafından başlatılır
     },
 
     async searchGifs(q) {
+      const seq = (this._gifSeq = (this._gifSeq || 0) + 1);
       this.gif.loading = true;
+      this.gif.error = "";
+      let list = [];
+      let error = "";
       try {
-        const res = await fetch("/api/gifs?q=" + encodeURIComponent(q));
-        this.gif.list = res.ok ? await res.json() : [];
-      } catch {
-        this.gif.list = [];
-      } finally {
-        this.gif.loading = false;
+        const res = await fetch(withBase("/api/gifs?q=") + encodeURIComponent(q));
+        const data = await res.json().catch(() => null);
+        if (!res.ok) throw new Error((data && data.error) || `Sunucu ${res.status} yanıtı verdi`);
+        list = Array.isArray(data) ? data : [];
+      } catch (e) {
+        error = e instanceof TypeError ? "GIF servisine ulaşılamadı" : e.message;
       }
+      if (seq !== this._gifSeq) return; // daha yeni bir arama var
+      this.gif.list = list;
+      this.gif.error = error;
+      this.gif.loading = false;
     },
 
     selectGif(g) {
-      this.gif.picked = { url: g.full, width: g.width, height: g.height, title: g.title };
+      this.gif.picked = { colKey: this.gif.colKey, url: g.full, width: g.width, height: g.height, title: g.title };
       this.gif.open = false;
     },
 
     clearPickedGif(colKey) {
-      if (this.gif.colKey === colKey) this.gif.picked = null;
+      if (this.gif.picked && this.gif.picked.colKey === colKey) this.gif.picked = null;
     },
   },
 });

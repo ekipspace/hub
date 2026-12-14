@@ -1,7 +1,8 @@
 <script setup>
 import { ref, computed } from "vue";
-import { NButton, NTag } from "naive-ui";
 import { useBoardStore } from "../stores/board";
+import { personColor } from "../markers";
+import Icon from "./Icon.vue";
 
 const props = defineProps({
   item: { type: Object, required: true },
@@ -20,57 +21,75 @@ function onBlur() {
 }
 
 function onKeydown(e) {
-  if (e.key === "Enter" && !e.shiftKey) {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
     e.preventDefault();
     e.target.blur();
   }
 }
 
-const color = computed(() => {
-  let hash = 0;
-  const name = props.item.author || "";
-  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
-  return `hsl(${hash % 360}, 55%, 45%)`;
+const authorColor = computed(() => personColor(props.item.author));
+const isAction = computed(() => store.isActionCol(props.item.col));
+/* Metinsiz kart: GIF'li kartta ne yapılacağını söyler, GIF'i de yoksa kart boştur */
+const placeholder = computed(() => {
+  if (props.item.text) return "";
+  return props.item.gif && props.item.gif.url ? "Metin ekle..." : "Boş kart...";
 });
 </script>
 
 <template>
-  <div class="retro-card" :class="{ '-done': item.done }" :style="{ '--col-accent': store.accentOf(item.col) }">
+  <article class="rcard" :class="{ 'is-done': item.done }">
     <div
       ref="textEl"
-      class="card-text"
+      class="rcard__text"
       contenteditable="true"
+      role="textbox"
+      aria-multiline="true"
+      aria-label="Madde metni"
       spellcheck="false"
-      :data-placeholder="item.text ? '' : 'Boş kart...'"
+      :data-placeholder="placeholder"
       @blur="onBlur"
       @keydown="onKeydown"
     >{{ item.text }}</div>
 
-    <div v-if="item.gif && item.gif.url" class="card-gif">
-      <img :src="item.gif.url" alt="gif" loading="lazy" />
-      <NButton size="tiny" type="error" class="gif-remove" title="GIF'i kaldır" @click="store.removeGif(item)">
-        ✕
-      </NButton>
+    <div v-if="item.gif && item.gif.url" class="rcard__gif">
+      <img :src="item.gif.url" alt="GIF" loading="lazy" />
+      <button
+        class="btn btn--sm btn--icon rcard__gif-remove"
+        type="button"
+        aria-label="GIF'i kaldır"
+        title="GIF'i kaldır"
+        @click="store.removeGif(item)"
+      >
+        <Icon name="x" />
+      </button>
     </div>
 
-    <div class="card-foot">
-      <NTag v-if="item.author" size="small" :bordered="false" class="card-author">
-        <span class="p-dot" :style="{ background: color }"></span>{{ item.author }}
-      </NTag>
+    <div class="rcard__foot">
+      <span v-if="item.author" class="rcard__author">
+        <span class="dot" :style="{ background: authorColor }" aria-hidden="true"></span>{{ item.author }}
+      </span>
 
-      <div class="card-actions">
-        <NButton
-          v-if="store.isActionCol(item.col)"
-          size="tiny"
-          :type="item.done ? 'primary' : 'primary'"
-          :ghost="!item.done"
+      <div class="rcard__actions">
+        <button
+          v-if="isAction"
+          class="btn btn--ghost btn--sm btn--icon"
+          type="button"
+          :aria-label="item.done ? 'Geri al' : 'Tamamlandı işaretle'"
           :title="item.done ? 'Geri al' : 'Tamamlandı işaretle'"
           @click="store.toggleDone(item)"
         >
-          {{ item.done ? "↺" : "✓" }}
-        </NButton>
-        <NButton size="tiny" type="error" ghost title="Sil" @click="store.deleteItem(item)">✕</NButton>
+          <Icon :name="item.done ? 'refresh' : 'check'" />
+        </button>
+        <button
+          class="btn btn--ghost btn--sm btn--icon"
+          type="button"
+          aria-label="Maddeyi sil"
+          title="Sil"
+          @click="store.deleteItem(item)"
+        >
+          <Icon name="trash" />
+        </button>
       </div>
     </div>
-  </div>
+  </article>
 </template>

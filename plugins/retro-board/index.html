@@ -4,15 +4,36 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Retro Board</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
+    <meta name="description" content="Ekip retro panosu: şablonlu kolonlar, kartlar, PDF çıktısı." />
+    <script>
+      /* Bütün yollar görelidir (../../assets, ./assets); adres sonda "/" olmadan gelirse düzelt. */
+      if (!/(\/|\.html)$/.test(location.pathname)) {
+        location.replace(location.pathname + "/" + location.search + location.hash);
+      }
+    </script>
+    <!-- Ortak tasarım sistemi hub'dan gelir; derleme bu iki yolu olduğu gibi bırakır. -->
+    <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/hub.css" />
   </head>
   <body>
-  <div id="app"></div>
-  <script type="module" src="/src/main.js"></script>
+    <header class="hub-bar hub-bar--wide">
+      <div class="hub-bar__in">
+        <nav class="hub-crumb" aria-label="Konum">
+          <a class="hub-home" href="../../" title="POC Hub kataloğuna dön">
+            <span class="hub-mark"><svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#hub"/></svg></span>
+            <span>POC Hub</span>
+          </a>
+          <span class="hub-crumb__sep" aria-hidden="true">/</span>
+          <h1 class="hub-title">
+            <span class="icon-tile icon-tile--sm"><svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#retro-board"/></svg></span>
+            Retro Board
+          </h1>
+        </nav>
+        <!-- Sayfa aksiyonları Vue tarafından buraya taşınır (Teleport) -->
+        <div class="hub-bar__actions" id="barActions"></div>
+      </div>
+    </header>
+    <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
   </body>
 </html>
