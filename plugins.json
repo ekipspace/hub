@@ -73,7 +73,7 @@
       "name": "Mock API",
       "description": "Backend beklemeden sahte endpoint: şablonlu JSON, gecikme ve durum kodu.",
       "icon": "mock-api",
-      "pages": false,
+      "pages": "supabase-only",
       "root": "plugins/mock-api",
       "dist": "plugins/mock-api/public",
       "backend": {

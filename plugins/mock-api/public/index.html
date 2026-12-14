@@ -17,6 +17,11 @@
     .note .icon { margin-top: 3px; }
     .note .btn { margin: -4px 0 -4px auto; }
     .section > .note { margin-bottom: var(--s3); }
+    /* çalışma alanı satırı (Supabase modu) */
+    .ws { flex-wrap: wrap; margin-bottom: var(--s5); }
+    .ws > span:first-of-type { flex: 1 1 320px; }
+    .ws__actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-left: auto; }
+    .ws .btn { margin: -4px 0; }
 
     /* endpoint formu */
     .ep-form { display: grid; gap: var(--s4); margin-bottom: var(--s4); scroll-margin-top: calc(var(--bar-h) + var(--s4)); }
@@ -117,6 +122,19 @@
       Body'de <code>{{id}}</code>, <code>{{int 1-100}}</code>, <code>{{name}}</code>, <code>{{date}}</code>,
       <code>{{bool}}</code> şablonları her istekte yeniden üretilir; dizinin sonuna <code>{{x5}}</code> yazarsan 5 kopya döner.
     </p>
+
+    <!-- Yalnızca Supabase modunda (hub'ın statik kopyası): endpoint listesi bir çalışma alanına aittir -->
+    <div class="note ws" id="wsNote" hidden>
+      <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#info"/></svg>
+      <span id="wsText"></span>
+      <span class="ws__actions">
+        <button type="button" class="btn btn--sm" id="wsCopyBtn">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="../../assets/icons.svg#link"/></svg>Alan linkini kopyala
+        </button>
+        <button type="button" class="btn btn--sm" id="wsAdoptBtn" hidden>Varsayılanım yap</button>
+        <button type="button" class="btn btn--sm" id="wsBackBtn" hidden>Kendi alanıma dön</button>
+      </span>
+    </div>
 
     <!-- ==================== Endpointler ==================== -->
     <section class="section" aria-labelledby="epTitle">
@@ -275,7 +293,133 @@
     const icon = (name, cls = "icon--sm") => `<svg class="icon ${cls}" aria-hidden="true"><use href="../../assets/icons.svg#${name}"/></svg>`;
     /* Hub altında /apps/mock-api, tek başına çalışırken boş */
     const BASE = location.pathname.replace(/\/(index\.html)?$/, "");
-    const UNREACHABLE = "Mock API sunucusuna ulaşılamadı. Hub'ın çalıştığını kontrol edip yeniden dene.";
+
+    /* ---------- Sunucu katmanı ----------
+       Panel iki ortamda çalışır:
+         hub       Node backend'i (server.js); istekler göreli api/... adreslerine gider
+         supabase  hub'ın statik kopyası; tanımlar Supabase'te durur (mock_* fonksiyonları),
+                   mock adreslerini "mock" Edge Function'ı sunar, veri üretici tarayıcıda çalışır
+       Hangisi olduğunu hub'ın ortak ayarı söyler: assets/hub-config.json içinde "supabase" varsa
+       Supabase modu. Tam hub'da bu dosya boştur. */
+    let SB = null;                // { url, key }
+    let WS = null;                // Supabase modunda çalışma alanı (uuid)
+    const WS_KEY = "mock-api-workspace";
+    const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+    const unreachable = () => SB
+      ? "Supabase'e ulaşılamadı. Bağlantını kontrol edip yeniden dene; kurum ağı Supabase'i engelliyor olabilir."
+      : "Mock API sunucusuna ulaşılamadı. Hub'ın çalıştığını kontrol edip yeniden dene.";
+
+    /* kind: "unreachable" | "conflict" | "gone" | "full" | "bad" */
+    function apiError(kind, message) {
+      const e = new Error(message || kind);
+      e.kind = kind;
+      return e;
+    }
+
+    let enginePromise = null;
+    const engine = () => enginePromise || (enginePromise = import("./engine.mjs"));
+
+    async function rpc(fn, args) {
+      let res;
+      try {
+        res = await fetch(`${SB.url}/rest/v1/rpc/${fn}`, {
+          method: "POST",
+          headers: { apikey: SB.key, Authorization: `Bearer ${SB.key}`, "Content-Type": "application/json" },
+          body: JSON.stringify(args),
+        });
+      } catch {
+        throw apiError("unreachable");
+      }
+      const text = await res.text();
+      if (res.ok) return text;
+      let err = {};
+      try { err = JSON.parse(text) || {}; } catch { /* JSON değil */ }
+      const kind = { "23505": "conflict", P0002: "gone", "54000": "full" }[err.code] || (res.status >= 502 ? "unreachable" : "bad");
+      throw apiError(kind, err.message || `HTTP ${res.status}`);
+    }
+
+    async function hubFetch(path, init) {
+      try {
+        return await fetch(`${BASE}/api/${path}`, init);
+      } catch {
+        throw apiError("unreachable");
+      }
+    }
+    const jsonInit = (method, body) => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    async function hubFail(res) {
+      const err = await res.json().catch(() => ({}));
+      return apiError(res.status >= 502 ? "unreachable" : "bad", err.error || `HTTP ${res.status}`);
+    }
+
+    const api = {
+      /* Endpoint listesi, JSON metni olarak (değişip değişmediği metinden anlaşılır) */
+      async list() {
+        if (SB) return rpc("mock_list", { p_workspace: WS });
+        const res = await hubFetch("endpoints");
+        if (!res.ok) throw apiError(res.status >= 502 ? "unreachable" : "bad", `HTTP ${res.status}`);
+        return res.text();
+      },
+      /* id verilirse günceller, verilmezse ekler */
+      async save(id, ep) {
+        if (SB) {
+          try {
+            await rpc("mock_save", {
+              p_workspace: WS, p_id: id || null, p_name: ep.name, p_method: ep.method, p_path: ep.path,
+              p_status: ep.status, p_delay_ms: ep.delayMs, p_body: ep.body,
+            });
+          } catch (e) {
+            if (e.kind === "conflict") e.message = `${ep.method} /${ep.path.replace(/^\/+/, "")} zaten tanımlı`;
+            throw e;
+          }
+          return;
+        }
+        const res = await hubFetch(id ? `endpoints/${id}` : "endpoints", jsonInit(id ? "PUT" : "POST", ep));
+        if (res.ok) return;
+        if (res.status === 409) throw apiError("conflict", (await res.json().catch(() => ({}))).error);
+        if (res.status === 404 && id) throw apiError("gone");
+        throw await hubFail(res);
+      },
+      async remove(id) {
+        if (SB) return void (await rpc("mock_delete", { p_workspace: WS, p_id: id }));
+        const res = await hubFetch(`endpoints/${id}`, { method: "DELETE" });
+        if (!res.ok && res.status !== 404) throw await hubFail(res);
+      },
+      async fieldTypes() {
+        if (SB) return (await engine()).FIELD_TYPES;
+        const res = await hubFetch("field-types");
+        if (!res.ok) throw await hubFail(res);
+        return (await res.json()).types;
+      },
+      /* Üretilen veri, metin olarak */
+      async generate(schema, count, format) {
+        if (SB) {
+          const mod = await engine().catch(() => { throw apiError("unreachable"); });
+          try {
+            return mod.generate(schema, count, format).text;
+          } catch (e) {
+            throw apiError("bad", "üretim hatası: " + e.message);
+          }
+        }
+        const res = await hubFetch("generate", jsonInit("POST", { schema, count, format }));
+        if (!res.ok) throw await hubFail(res);
+        return res.text();
+      },
+      /* { template, warning } */
+      async toTemplate(schema) {
+        if (SB) {
+          const mod = await engine().catch(() => { throw apiError("unreachable"); });
+          try {
+            return mod.templateFromSchema(schema);
+          } catch (e) {
+            throw apiError("bad", e.message);
+          }
+        }
+        const res = await hubFetch("schema-to-template", jsonInit("POST", { schema }));
+        if (!res.ok) throw await hubFail(res);
+        return res.json();
+      },
+    };
 
     let editId = null;
     let endpoints = [];
@@ -333,7 +477,9 @@
       }
     }
 
-    const mockUrl = (ep) => `${location.origin}${BASE}/m/${ep.id}${ep.path}`;
+    const mockUrl = (ep) => SB
+      ? `${SB.url}/functions/v1/mock/${ep.id}${ep.path}`
+      : `${location.origin}${BASE}/m/${ep.id}${ep.path}`;
     const statusBadge = (code) => {
       const c = String(code)[0];
       return `badge num ${c === "2" ? "badge--ok" : c === "4" || c === "5" ? "badge--danger" : ""}`;
@@ -408,9 +554,7 @@
 
     async function load(force) {
       try {
-        const res = await fetch(`${BASE}/api/endpoints`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const text = await res.text();
+        const text = await api.list();
         $("loadErr").hidden = true;
         if (!force && text === lastJSON) return true; // değişmediyse dokunma: odak, hover ve açık çıktılar korunur
         endpoints = JSON.parse(text);
@@ -420,9 +564,15 @@
         return true;
       } catch (e) {
         const why = e && /^HTTP/.test(e.message) ? ` (${e.message})` : "";
-        $("loadErrText").textContent = lastJSON === null
-          ? `Endpoint listesi yüklenemedi: Mock API sunucusuna ulaşılamadı${why}. Hub'ın çalıştığını kontrol edip yeniden dene.`
-          : `Mock API sunucusuna ulaşılamıyor${why}. Aşağıdaki liste güncel olmayabilir; hub'ın çalıştığını kontrol et.`;
+        if (SB) {
+          $("loadErrText").textContent = lastJSON === null
+            ? `Endpoint listesi yüklenemedi${why}. ${unreachable()}`
+            : `Supabase'e ulaşılamıyor${why}. Aşağıdaki liste güncel olmayabilir.`;
+        } else {
+          $("loadErrText").textContent = lastJSON === null
+            ? `Endpoint listesi yüklenemedi: Mock API sunucusuna ulaşılamadı${why}. Hub'ın çalıştığını kontrol edip yeniden dene.`
+            : `Mock API sunucusuna ulaşılamıyor${why}. Aşağıdaki liste güncel olmayabilir; hub'ın çalıştığını kontrol et.`;
+        }
         $("loadErr").hidden = false;
         return false;
       }
@@ -443,7 +593,7 @@
         if (timed) o.ms = Math.round(performance.now() - t0);
         return o;
       } catch {
-        return { error: `İstek gönderilemedi: ${UNREACHABLE}` };
+        return { error: `İstek gönderilemedi: ${unreachable()}` };
       }
     }
 
@@ -499,13 +649,12 @@
       pendingDelete = null;
       if (!ep || $("delDialog").returnValue !== "ok") return;
       try {
-        const res = await fetch(`${BASE}/api/endpoints/${ep.id}`, { method: "DELETE" });
-        if (!res.ok && res.status !== 404) throw new Error(`HTTP ${res.status}`);
+        await api.remove(ep.id);
         if (editId === ep.id) closeForm();
         outs.delete(ep.id);
         toast(`${ep.method} ${ep.path} silindi`);
       } catch {
-        toast(`Silinemedi: ${UNREACHABLE}`);
+        toast(`Silinemedi: ${unreachable()}`);
       }
       await load(true);
       $("addBtn").focus();
@@ -580,26 +729,22 @@
 
       busy($("saveBtn"), true);
       try {
-        const res = await fetch(editId ? `${BASE}/api/endpoints/${editId}` : `${BASE}/api/endpoints`, {
-          method: editId ? "PUT" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({}));
-          if (res.status === 409) note($("formMsg"), "bad", `${err.error || "Bu method ve path zaten tanımlı"}. Farklı bir path ya da method seç.`);
-          else if (res.status === 404 && editId) note($("formMsg"), "bad", "Bu endpoint artık yok (sunucu yeniden başlamış olabilir). İptal edip yeniden ekle.");
-          else if (res.status >= 502) note($("formMsg"), "bad", `Kaydedilemedi: ${UNREACHABLE}`);
-          else note($("formMsg"), "bad", `Kaydedilemedi: ${err.error || "HTTP " + res.status}.`);
-          return;
-        }
+        await api.save(editId, payload);
         const wasEdit = !!editId;
         closeForm();
         await load(true);
         toast(wasEdit ? "Endpoint güncellendi" : "Endpoint eklendi");
         $("addBtn").focus();
-      } catch {
-        note($("formMsg"), "bad", `Kaydedilemedi: ${UNREACHABLE}`);
+      } catch (err) {
+        const text = {
+          conflict: `${err.message || "Bu method ve path zaten tanımlı"}. Farklı bir path ya da method seç.`,
+          gone: SB
+            ? "Bu endpoint artık yok (silinmiş olabilir). İptal edip yeniden ekle."
+            : "Bu endpoint artık yok (sunucu yeniden başlamış olabilir). İptal edip yeniden ekle.",
+          full: "Bu çalışma alanı 100 endpoint sınırına ulaştı. Kullanmadıklarını silip yeniden dene.",
+          unreachable: `Kaydedilemedi: ${unreachable()}`,
+        }[err.kind] || `Kaydedilemedi: ${err.message}.`;
+        note($("formMsg"), "bad", text);
       } finally {
         busy($("saveBtn"), false);
       }
@@ -617,9 +762,7 @@
 
     async function loadFieldTypes() {
       try {
-        const res = await fetch(`${BASE}/api/field-types`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const { types } = await res.json();
+        const types = await api.fieldTypes();
         FIELD_TYPES.length = 0;
         FIELD_TYPES.push(...types);
         $("typesErr").hidden = true;
@@ -727,16 +870,7 @@
       const format = $("genFormat").value;
       busy($("genBtn"), true);
       try {
-        const res = await fetch(`${BASE}/api/generate`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ schema, count: Number($("genCount").value) || 10, format }),
-        });
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({}));
-          return genError(res.status >= 502 ? `Üretilemedi: ${UNREACHABLE}` : `Üretilemedi: ${err.error || "HTTP " + res.status}.`);
-        }
-        const text = await res.text();
+        const text = await api.generate(schema, Number($("genCount").value) || 10, format);
         lastGen = { text, format };
         const rows = format === "json" ? JSON.parse(text).length : text.split("\n").length - (format === "csv" ? 1 : 0);
         // uzun çıktıyı kırp
@@ -747,8 +881,8 @@
         $("genOutCard").hidden = false;
         $("genMeta").textContent = `${rows.toLocaleString("tr-TR")} satır, ${format.toUpperCase()}`;
         toast("Üretildi");
-      } catch {
-        genError(`Üretilemedi: ${UNREACHABLE}`);
+      } catch (err) {
+        genError(err.kind === "bad" ? `Üretilemedi: ${err.message}.` : `Üretilemedi: ${unreachable()}`);
       } finally {
         busy($("genBtn"), false);
       }
@@ -776,31 +910,70 @@
       genError();
       busy($("toTemplateBtn"), true);
       try {
-        const res = await fetch(`${BASE}/api/schema-to-template`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ schema }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (res.status === 400 && data.error) return genError(Object.keys(schema).length ? `Şablon yapılamadı: ${data.error}.` : "En az bir alan ekle.");
-        if (!res.ok || !data.template) return genError(`Şablon yapılamadı: ${UNREACHABLE}`);
+        if (!Object.keys(schema).length) return genError("En az bir alan ekle.");
+        const data = await api.toTemplate(schema);
+        if (!data || !data.template) return genError(`Şablon yapılamadı: ${unreachable()}`);
         // endpoint formunu aç ve body'ye yaz
         openForm(null);
         $("fBody").value = data.template;
         $("form").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
         if (data.warning) note($("formMsg"), "warn", data.warning);
         else note($("formMsg"), "ok", "Şablon body'ye yazıldı. Path girip kaydet.");
-      } catch {
-        genError(`Şablon yapılamadı: ${UNREACHABLE}`);
+      } catch (err) {
+        genError(err.kind === "bad" ? `Şablon yapılamadı: ${err.message}.` : `Şablon yapılamadı: ${unreachable()}`);
       } finally {
         busy($("toTemplateBtn"), false);
       }
     });
 
-    loadFieldTypes();
+    /* ---------- Çalışma alanı (yalnızca Supabase modu) ----------
+       Alan kimliği adreste (?ws=...) taşınır, böylece link paylaşılabilir; bu tarayıcının kendi
+       alanı localStorage'ta durur. Başkasının linkiyle gelindiğinde kendi alanın silinmez:
+       not satırı ikisi arasında geçiş sunar. */
+    const readWs = () => { try { const v = localStorage.getItem(WS_KEY); return UUID.test(v || "") ? v : null; } catch { return null; } };
+    const writeWs = (v) => { try { localStorage.setItem(WS_KEY, v); } catch { /* saklanamadı: alan adreste yaşar */ } };
+    const wsLink = (ws) => `${location.origin}${location.pathname}?ws=${ws}`;
 
-    load();
-    setInterval(load, 5000);
+    function initWorkspace() {
+      const fromUrl = new URLSearchParams(location.search).get("ws");
+      let mine = readWs();
+      WS = UUID.test(fromUrl || "") ? fromUrl.toLowerCase() : mine || crypto.randomUUID();
+      if (!mine) { writeWs(WS); mine = WS; } // ilk ziyaret: gelinen alan bu tarayıcının alanı olur
+      history.replaceState(null, "", `?ws=${WS}`);
+      const shared = WS !== mine;
+      $("wsText").textContent = shared
+        ? "Paylaşılan bir çalışma alanındasın. Buradaki endpoint'leri linke sahip herkes görür ve düzenler."
+        : "Bu liste senin çalışma alanın. Linkini paylaştığın herkes aynı endpoint'leri görür ve düzenler.";
+      $("wsAdoptBtn").hidden = !shared;
+      $("wsBackBtn").hidden = !shared;
+      $("wsNote").hidden = false;
+    }
+
+    $("wsCopyBtn").addEventListener("click", () => copyText(wsLink(WS), "Alan linki kopyalandı"));
+    $("wsAdoptBtn").addEventListener("click", () => { writeWs(WS); initWorkspace(); toast("Bu alan artık varsayılanın"); });
+    $("wsBackBtn").addEventListener("click", () => { location.href = wsLink(readWs()); });
+
+    async function start() {
+      try {
+        const res = await fetch("../../assets/hub-config.json", { cache: "no-store" });
+        const cfg = res.ok ? (await res.json()).supabase : null;
+        if (cfg && cfg.url && cfg.key) SB = { url: String(cfg.url).replace(/\/+$/, ""), key: cfg.key };
+      } catch {
+        // ayar yok: hub modu
+      }
+      if (SB) initWorkspace();
+
+      loadFieldTypes();
+      load();
+      if (SB) {
+        /* Supabase'te liste yalnızca sekme görünürken ve seyrek yenilenir (free plan kotası) */
+        setInterval(() => { if (!document.hidden) load(); }, 30000);
+        document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+      } else {
+        setInterval(load, 5000);
+      }
+    }
+    start();
   </script>
 </body>
 </html>
