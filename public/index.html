@@ -178,6 +178,7 @@
     const STATUS = {
       static: ["Tarayıcıda", "status--on"],
       local: ["Tek cihaz modu", "status--on"],
+      cloud: ["Canlı", "status--on"],
       running: ["Çalışıyor", "status--on"],
       stopped: ["Uykuda", ""],
       starting: ["Başlatılıyor", "status--busy"],
@@ -188,6 +189,7 @@
     const TITLE = {
       stopped: "İlk açılışta sunucusu kendiliğinden başlar",
       local: "Sunucu olmadan çalışır; pano sadece bu tarayıcıda saklanır",
+      cloud: "Çok kullanıcılı çalışır; veriler Supabase'te saklanır",
       "needs-server": "Bu araç sadece tam hub'da çalışır",
     };
 

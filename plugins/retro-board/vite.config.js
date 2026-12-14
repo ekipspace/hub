@@ -15,7 +15,7 @@ export default defineConfig({
       "/api": "http://localhost:4101",
       "/ws": { target: "ws://localhost:4101", ws: true },
       // Ortak tasarım sistemi (../../assets/hub.css, ikonlar, fontlar) hub'dan gelir
-      "^/assets/(hub\\.css|icons\\.svg|favicon\\.svg|fonts/.*)": "http://localhost:4100",
+      "^/assets/(hub\\.css|hub-config\\.json|icons\\.svg|favicon\\.svg|fonts/.*)": "http://localhost:4100",
     },
   },
   build: {

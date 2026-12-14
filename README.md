@@ -31,11 +31,15 @@ hub/
   plugins.json      # plugin manifest'i ← yeni app buraya eklenir
   public/
     index.html      # hub kataloğu
-    assets/         # ortak tasarım sistemi: hub.css, icons.svg, fontlar
+    assets/         # ortak tasarım sistemi: hub.css, icons.svg, fontlar; hub-config.json
   scripts/
     build-plugins.js   # build'li pluginleri derler, statikleri doğrular
     build-pages.js     # GitHub Pages için statik kopya (dist/)
     preview-pages.js   # dist/ çıktısını /hub/ altında lokal sunar
+  supabase/
+    migrations/     # veritabanı şeması ve fonksiyonları (SQL)
+    functions/      # Edge Function'lar (gifs)
+    config.jsonc    # Supabase CLI ayarı
   PRODUCT.md / DESIGN.md   # ürün ve tasarım kaydı (Impeccable)
   .claude/ .impeccable/    # Impeccable skill'i, ajanları ve ayarı
   Dockerfile / Jenkinsfile / k8s/
@@ -84,8 +88,10 @@ Landing sayfasından plugin'e tıkla → backend otomatik başlar, istek proxy'l
    - `icon`: `public/assets/icons.svg` içindeki bir sembolün adı. Yeni araç için oraya bir
      `<symbol>` ekle (24x24, sadece çizgi, 1.6 kalınlık); yoksa genel `tool` ikonu çıkar.
    - `pages`: GitHub Pages kopyasında ne olacağı. `true` tarayıcıda tam çalışır, `"local"`
-     backend'i var ama onsuz da çalışır, `false` sunucu şart (katalogda "Sunucu gerekir" yazar).
-     Yazmazsan backend'i olmayan plugin `true`, diğerleri `false` sayılır.
+     backend'i var ama onsuz da çalışır, `"supabase"` sunucu işini orada Supabase görür
+     ([Supabase](#supabase); ayarlı değilse `"local"` gibi davranır), `false` sunucu şart
+     (katalogda "Sunucu gerekir" yazar). Yazmazsan backend'i olmayan plugin `true`, diğerleri
+     `false` sayılır.
 3. Arayüzü ortak tasarım sistemiyle kur: [Tasarım](#tasarım).
 4. Yollar göreli olsun. Plugin `/apps/<id>/` altında da, Pages'te `/hub/apps/<id>/` altında da
    açılır: `../../assets/hub.css` yaz, `/assets/hub.css` yazma. Vite kullanıyorsan `base: "./"`.
@@ -123,6 +129,71 @@ Final image `node:20-alpine` + Python 3 (Alpine paketi).
   `pyproject.toml`'dan yükler. Yeni bir Python plugin'i için aynı adımı
   Dockerfile'a ekle ve `plugins.json`'da `command` olarak o venv'in
   `python`'unu ver (`cwd` plugin klasörü olmalı).
+
+## Supabase
+
+GitHub Pages kopyasında Node sunucusu yoktur. Orada sunucu isteyen işleri bir
+[Supabase](https://supabase.com) projesi görür (free plan yeterli). Tam hub (Kubernetes) bundan
+etkilenmez; kendi plugin backend'lerini kullanmaya devam eder.
+
+| Plugin | Supabase'te ne var |
+| --- | --- |
+| Retro Board | Odalar ve kartlar Postgres'te, canlı senkron Realtime Broadcast ile, katılımcılar Presence ile, GIF araması `gifs` Edge Function'ında |
+
+Supabase ayarlı değilse ya da ağdan ulaşılamıyorsa Retro Board tek cihaz moduna düşer.
+
+### Kurulum (bir kez)
+
+1. [supabase.com](https://supabase.com/dashboard) üzerinde bir proje aç. Bölge olarak Frankfurt
+   (`eu-central-1`) yakın olandır. Veritabanı parolasını sakla.
+2. GitHub'da repo ayarlarında, **Settings > Secrets and variables > Actions** altına ekle:
+
+   | Tür | Ad | Değer |
+   | --- | --- | --- |
+   | Variable | `SUPABASE_PROJECT_REF` | Proje kimliği: `https://<ref>.supabase.co` içindeki `<ref>` |
+   | Variable | `SUPABASE_URL` | `https://<ref>.supabase.co` |
+   | Variable | `SUPABASE_PUBLISHABLE_KEY` | Project Settings > API Keys altındaki `sb_publishable_...` anahtarı |
+   | Secret | `SUPABASE_ACCESS_TOKEN` | [Hesap erişim anahtarı](https://supabase.com/dashboard/account/tokens) |
+   | Secret | `SUPABASE_DB_PASSWORD` | Veritabanı parolası |
+
+3. **Actions > Deploy Supabase > Run workflow** ile şemayı ve fonksiyonları kur. Sonraki
+   değişiklikler `supabase/` altındaki bir dosya `main`'e girince kendiliğinden uygulanır.
+4. **Actions > Deploy to GitHub Pages > Run workflow** ile siteyi yeniden derle. Katalogda
+   Retro Board'un etiketi "Tek cihaz modu" yerine "Canlı" olur.
+5. İsteğe bağlı, GIF araması için: `supabase secrets set GIPHY_API_KEY=... --project-ref <ref>`
+   (ya da panelde Edge Functions > Secrets). Anahtar yoksa GIF düğmesi görünmez.
+
+`SUPABASE_URL` ve `SUPABASE_PUBLISHABLE_KEY` gizli değildir: `scripts/build-pages.js` onları
+`dist/assets/hub-config.json` dosyasına yazar ve tarayıcıya gider. Gizli anahtarı
+(`sb_secret_...`, `service_role`) buraya koyarsan derleme durur.
+
+### Veri nasıl korunuyor
+
+Hub'da hesap yok; oda kimliği (uuid) linki bilenin girdiği anahtardır. Yayınlanabilir anahtar
+herkese açık olduğu için tablolara doğrudan erişim kapalıdır (RLS açık, politika yok). İstemci
+yalnızca `retro_*` fonksiyonlarını çağırabilir; onlar oda kimliğini ister, sınırları uygular
+(kart 500 karakter, oda başına 500 kart, 2-5 kolon) ve değişikliği odaya yayınlar. Yeni bir plugin
+Supabase kullanacaksa aynı düzeni izlesin: tablo kapalı, erişim fonksiyonla.
+
+### Free planın sınırları
+
+- **Duraklatma:** bir hafta az kullanılan proje duraklatılır. `Supabase keepalive` iş akışı her
+  gün küçük bir sorgu atar. Yine de duraklarsa panelden "Resume project" ile verisiyle geri gelir.
+- **Yedek yok.** Retro kartları kalıcı kayıt sayılmamalı; saklanacaksa PDF alın.
+- **Saklama süresi:** 30 gün dokunulmayan odalar her gece silinir (`pg_cron`, migration içinde).
+- 500 MB veritabanı, 200 eşzamanlı Realtime bağlantısı, ayda 500.000 Edge Function çağrısı.
+
+### Lokal deneme
+
+Docker gerekir.
+
+```bash
+npx supabase@3.6.0 start      # lokal yığın; migration'lar uygulanır, adres ve anahtarı yazar
+SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_PUBLISHABLE_KEY=<yazdığı PUBLISHABLE_KEY> \
+  npm run build:pages
+npm run preview:pages         # http://localhost:4173/hub/
+npx supabase@3.6.0 db reset   # şemayı migration'lardan baştan kur
+```
 
 ## Tasarım
 

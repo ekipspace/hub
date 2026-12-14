@@ -146,7 +146,10 @@ function exportPdf() {
 
       <section v-else-if="view === 'notfound'" class="empty page__state" aria-labelledby="stateTitle">
         <h2 id="stateTitle">Bu oda bulunamadı</h2>
-        <p>Link yanlış olabilir veya sunucu yeniden başlatılmış olabilir (odalar bellekte tutuluyor).</p>
+        <p v-if="store.mode === 'supabase'">
+          Link yanlış olabilir ya da oda uzun süre kullanılmadığı için silinmiş olabilir (odalar 30 gün saklanır).
+        </p>
+        <p v-else>Link yanlış olabilir veya sunucu yeniden başlatılmış olabilir (odalar bellekte tutuluyor).</p>
         <div class="page__state-actions">
           <a class="btn btn--primary" :href="HOME_URL">Yeni board oluştur</a>
         </div>
@@ -176,7 +179,11 @@ function exportPdf() {
       <template v-else>
         <p v-if="store.roomGone" class="note note--bad page__note" role="alert">
           <Icon name="alert" />
-          <span>
+          <span v-if="store.mode === 'supabase'">
+            Bu oda artık yok (silinmiş olabilir). Yeni madde eklenemez; ekrandakileri PDF olarak indirip yeni bir
+            board açabilirsin.
+          </span>
+          <span v-else>
             Bu oda sunucuda artık yok (sunucu yeniden başlamış olabilir, odalar bellekte tutuluyor). Yeni madde
             eklenemez; ekrandakileri PDF olarak indirip yeni bir board açabilirsin.
           </span>

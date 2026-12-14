@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { withBase, wsUrl, HOME_URL } from "../base";
 import { buildLocalBoard } from "../templates";
+import { showToast } from "../toast";
 
 const NAME_KEY = "retro-board-name";
 const LOCAL_KEY = "retro-board-local-v1";
@@ -17,6 +18,16 @@ function readStorage(key) {
     return null;
   }
 }
+
+/* İsimden renk: katılımcı rozetleri için (server.js'teki colorFor ile aynı) */
+function colorFor(name) {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+  return `hsl(${hash % 360}, 45%, 45%)`;
+}
+
+/* Supabase taşıyıcısı (src/supabase.js). Reaktif durumda tutulmaz: istemci nesnesi büyüktür. */
+let transport = null;
 
 function writeStorage(key, value) {
   try {
@@ -37,8 +48,12 @@ export const useBoardStore = defineStore("board", {
     me: null,
     myName: "",
     ready: false,
-    /* Sunucu durumu: "hub" (backend var), "static" (GitHub Pages kopyası, backend hiç yok),
-       "offline" (backend olmalıydı ama yanıt vermiyor), "unknown" (henüz bakılmadı) */
+    /* Sunucu durumu:
+         "hub"       plugin backend'i var (tam hub)
+         "supabase"  statik kopya, canlı odalar Supabase üzerinden (assets/hub-config.json)
+         "static"    statik kopya, Supabase ayarlı değil: yalnızca tek cihaz
+         "offline"   sunucu olmalıydı ama yanıt vermiyor
+         "unknown"   henüz bakılmadı */
     mode: "unknown",
     connected: false,
     reconnecting: false,
@@ -51,7 +66,8 @@ export const useBoardStore = defineStore("board", {
   }),
 
   getters: {
-    backend: (s) => s.mode === "hub",
+    /* Canlı oda açılabilir mi (hangi sunucuyla olursa olsun) */
+    backend: (s) => s.mode === "hub" || s.mode === "supabase",
     hasBoard: (s) => s.columns.length > 0,
     isActionCol: (s) => (colKey) => {
       const col = s.columns.find((c) => c.key === colKey);
@@ -89,6 +105,7 @@ export const useBoardStore = defineStore("board", {
         if (data && data.static) {
           this.mode = "static";
           this.features = { ...this.features, gifs: false };
+          await this.loadSupabase();
           return;
         }
         this.mode = "hub";
@@ -96,6 +113,26 @@ export const useBoardStore = defineStore("board", {
       } catch {
         this.mode = "offline";
         this.features = { ...this.features, gifs: false };
+      }
+    },
+
+    /* Statik kopyada hub'ın ortak ayarına bakar (assets/hub-config.json, Pages derlemesi yazar).
+       Supabase tanımlıysa canlı odalar onun üzerinden çalışır; değilse tek cihaz modu kalır. */
+    async loadSupabase() {
+      try {
+        const res = await fetch(withBase("/../../assets/hub-config.json"), { cache: "no-store" });
+        if (!res.ok) return;
+        const cfg = (await res.json()).supabase;
+        if (!cfg || !cfg.url || !cfg.key) return;
+        const { createTransport } = await import("../supabase");
+        transport = createTransport(cfg);
+        this.mode = "supabase";
+        // GIF araması Giphy anahtarı tanımlıysa açılır; yanıtı beklemek board'u geciktirmesin
+        transport.gifsEnabled().then((on) => {
+          this.features = { ...this.features, gifs: on };
+        });
+      } catch {
+        // ayar okunamadı: tek cihaz modu
       }
     },
 
@@ -112,6 +149,7 @@ export const useBoardStore = defineStore("board", {
     },
 
     async loadRoom() {
+      if (this.mode === "supabase") return this.loadSupabaseRoom();
       try {
         const res = await fetch(withBase(`/api/rooms/${encodeURIComponent(this.roomId)}`));
         if (res.status === 404) {
@@ -128,6 +166,150 @@ export const useBoardStore = defineStore("board", {
         // geçici hata: WebSocket yeniden dener, "sync" mesajı durumu getirir
       }
       this.connectWs();
+    },
+
+    /* Sunucudan gelen bir değişikliği board'a uygular. Hub'da WebSocket mesajı, Supabase'te
+       Realtime yayını aynı biçimdedir; hepsi tekrarlanabilir (aynı mesaj iki kez gelebilir). */
+    applyMessage(m) {
+      switch (m.type) {
+        case "sync":
+          this.title = m.title;
+          this.columns = m.columns;
+          this.items = m.items;
+          this.participants = m.participants;
+          break;
+        case "you":
+          this.me = m.participant;
+          // Sunucu "joined" mesajını katılana göndermez: kendimizi listeye ekle
+          if (!this.participants.some((p) => p.id === m.participant.id)) {
+            this.participants = [...this.participants, m.participant];
+          }
+          break;
+        case "joined":
+        case "left":
+          this.participants = m.participants;
+          break;
+        case "add":
+          if (!this.items.some((i) => i.id === m.item.id)) this.items.push(m.item);
+          break;
+        case "update": {
+          const it = this.items.find((i) => i.id === m.id);
+          if (it) {
+            it.text = m.text;
+            if (m.done !== undefined) it.done = m.done;
+          }
+          break;
+        }
+        case "gifRemoved": {
+          const it = this.items.find((i) => i.id === m.id);
+          if (it) it.gif = null;
+          break;
+        }
+        case "delete":
+          this.items = this.items.filter((i) => i.id !== m.id);
+          break;
+        case "title":
+          this.title = m.title;
+          break;
+        case "clear":
+          this.items = [];
+          break;
+      }
+    },
+
+    /* ---------- Supabase ---------- */
+    /* İlk okuma odanın var olup olmadığını söyler; sonra kanala bağlanılır. Her (yeniden)
+       bağlanışta oda baştan okunur, böylece kopukken kaçan değişiklikler de gelir. */
+    async loadSupabaseRoom() {
+      try {
+        const room = await transport.getRoom(this.roomId);
+        if (!room) {
+          this.notFound = true;
+          return;
+        }
+        this.setRoom(room);
+      } catch {
+        // Supabase'e ulaşılamadı (ör. kurum ağı engelliyor): arayüz bunu söyler ve tek cihaz modunu önerir
+        this.mode = "offline";
+        return;
+      }
+      transport.subscribe(this.roomId, {
+        onMessage: (m) => this.applyMessage(m),
+        onPresence: (list) => {
+          this.participants = list;
+        },
+        onStatus: (up) => {
+          if (this.roomGone) return;
+          this.connected = up;
+          this.reconnecting = !up;
+          if (up) this.resyncSupabase();
+        },
+      });
+    },
+
+    setRoom(room) {
+      this.title = room.title || "Retro";
+      this.columns = room.columns || [];
+      this.items = room.items || [];
+    },
+
+    async resyncSupabase() {
+      if (this.me) transport.track(this.me);
+      try {
+        const room = await transport.getRoom(this.roomId);
+        if (!room) return this.markRoomGone();
+        // Gönderilmeyi bekleyen yerel değişiklik varsa üstüne yazma; onlar gidince yayınla gelir
+        if (!this.queue.length) this.setRoom(room);
+      } catch {
+        // geçici: bir sonraki bağlanışta yeniden denenir
+      }
+      this.flushSupabase();
+    },
+
+    /* Kuyruğu sırayla veritabanına yazar. Ağ hatasında durur ve sonra yeniden dener;
+       geçersiz istek atılır; oda silinmişse board salt okunur kalır. */
+    async flushSupabase() {
+      if (this._flushing) return;
+      this._flushing = true;
+      try {
+        while (this.queue.length && !this.roomGone) {
+          const msg = this.queue[0];
+          try {
+            const echo = await transport.apply(this.roomId, msg, this.myName);
+            this.queue.shift();
+            if (echo) this.applyMessage(echo);
+          } catch (e) {
+            if (e.gone) return this.markRoomGone();
+            if (e.network) {
+              if (!this._retry) {
+                this._retry = setTimeout(() => {
+                  this._retry = null;
+                  this.flushSupabase();
+                }, 3000);
+              }
+              return;
+            }
+            this.queue.shift();
+            if (e.full) showToast("Bu oda kart sınırına ulaştı, yeni kart eklenemedi");
+          }
+        }
+      } finally {
+        this._flushing = false;
+      }
+    },
+
+    /* Oda sunucuda yok. Board ekrandaysa içerik kalsın (PDF alınabilsin), değilse "bulunamadı". */
+    markRoomGone() {
+      this.connected = false;
+      this.reconnecting = false;
+      this.queue = [];
+      if (this.columns.length) {
+        this.roomGone = true;
+        this.participants = [];
+        this.me = null;
+      } else {
+        this.notFound = true;
+      }
     },
 
     saveLocal() {
@@ -162,66 +344,14 @@ export const useBoardStore = defineStore("board", {
         } catch {
           return;
         }
-        switch (m.type) {
-          case "sync":
-            this.title = m.title;
-            this.columns = m.columns;
-            this.items = m.items;
-            this.participants = m.participants;
-            break;
-          case "you":
-            this.me = m.participant;
-            // Sunucu "joined" mesajını katılana göndermez: kendimizi listeye ekle
-            if (!this.participants.some((p) => p.id === m.participant.id)) {
-              this.participants = [...this.participants, m.participant];
-            }
-            break;
-          case "joined":
-          case "left":
-            this.participants = m.participants;
-            break;
-          case "add":
-            if (!this.items.some((i) => i.id === m.item.id)) this.items.push(m.item);
-            break;
-          case "update": {
-            const it = this.items.find((i) => i.id === m.id);
-            if (it) {
-              it.text = m.text;
-              if (m.done !== undefined) it.done = m.done;
-            }
-            break;
-          }
-          case "gifRemoved": {
-            const it = this.items.find((i) => i.id === m.id);
-            if (it) it.gif = null;
-            break;
-          }
-          case "delete":
-            this.items = this.items.filter((i) => i.id !== m.id);
-            break;
-          case "title":
-            this.title = m.title;
-            break;
-          case "clear":
-            this.items = [];
-            break;
-        }
+        this.applyMessage(m);
       };
 
       ws.onclose = (e) => {
         if (this.ws !== ws) return;
         this.connected = false;
         if (e.code === 4004) {
-          // Oda sunucuda yok. Board ekrandaysa içerik kalsın (PDF alınabilsin), değilse "bulunamadı".
-          this.reconnecting = false;
-          this.queue = [];
-          if (this.columns.length) {
-            this.roomGone = true;
-            this.participants = [];
-            this.me = null;
-          } else {
-            this.notFound = true;
-          }
+          this.markRoomGone();
           return;
         }
         this.scheduleReconnect();
@@ -241,6 +371,11 @@ export const useBoardStore = defineStore("board", {
 
     send(msg) {
       if (this.roomGone) return; // oda kapandı: gönderilecek yer yok
+      if (this.mode === "supabase") {
+        this.queue.push(msg);
+        this.flushSupabase();
+        return;
+      }
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
         this.ws.send(JSON.stringify(msg));
       } else {
@@ -258,6 +393,12 @@ export const useBoardStore = defineStore("board", {
     joinAs(name) {
       this.me = null;
       this.myName = name;
+      if (this.mode === "supabase") {
+        // Sunucu yok: katılımcı kimliğini bu sekme üretir, Presence odaya duyurur
+        this.me = { id: makeId(), name, color: colorFor(name) };
+        if (this.connected) transport.track(this.me);
+        return;
+      }
       // Bağlantı henüz açık değilse ad, bağlantı açılınca bildirilir (ws.onopen)
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
         this.ws.send(JSON.stringify({ type: "join", name }));
@@ -330,6 +471,20 @@ export const useBoardStore = defineStore("board", {
         this.createLocalBoard(templateId, customColumns);
         return "local";
       }
+      if (this.mode === "supabase") {
+        const board = buildLocalBoard(templateId, customColumns);
+        let id;
+        try {
+          id = await transport.createRoom(templateId, board.title, board.columns);
+        } catch (e) {
+          if (!e.network) throw e;
+          // Supabase'e ulaşılamıyor: bundan sonra tek cihaz modu önerilsin (TemplateDialog notu)
+          this.mode = "offline";
+          throw new TypeError("network");
+        }
+        location.href = `${HOME_URL}?room=${encodeURIComponent(id)}`;
+        return "room";
+      }
       const body = { templateId };
       if (templateId === "custom" && Array.isArray(customColumns)) body.columns = customColumns;
       const res = await fetch(withBase("/api/rooms"), {
@@ -384,10 +539,14 @@ export const useBoardStore = defineStore("board", {
       let list = [];
       let error = "";
       try {
-        const res = await fetch(withBase("/api/gifs?q=") + encodeURIComponent(q));
-        const data = await res.json().catch(() => null);
-        if (!res.ok) throw new Error((data && data.error) || `Sunucu ${res.status} yanıtı verdi`);
-        list = Array.isArray(data) ? data : [];
+        if (this.mode === "supabase") {
+          list = await transport.searchGifs(q);
+        } else {
+          const res = await fetch(withBase("/api/gifs?q=") + encodeURIComponent(q));
+          const data = await res.json().catch(() => null);
+          if (!res.ok) throw new Error((data && data.error) || `Sunucu ${res.status} yanıtı verdi`);
+          list = Array.isArray(data) ? data : [];
+        }
       } catch (e) {
         error = e instanceof TypeError ? "GIF servisine ulaşılamadı" : e.message;
       }
