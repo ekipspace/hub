@@ -36,25 +36,29 @@ first use and proxies on the same origin. Adding a tool is one entry in `plugins
 - Two ways to run it:
   - **Full hub** (Node server, one container, Jenkins to Kubernetes): every plugin works, backends
     included.
-  - **Static copy on GitHub Pages** under the `ekipspace` organisation (confirmed plan): only what
-    runs in the browser works there.
+  - **Static copy on GitHub Pages** under the `ekipspace` organisation (confirmed plan): what runs
+    in the browser works there, plus whatever a plugin moves to Supabase (see `README.md`,
+    "Supabase"). Supabase is an external host: on a network that blocks it, those plugins fall
+    back to their single-device mode.
 - Tools are opened for a minute or two at a time, many times a day, next to an editor and a
   terminal. Nobody reads the hub; they pass through it.
 
 ## Capabilities and Constraints
 
-- Plugins today: Retro Board (Vue 3, WebSocket backend, falls back to a single-device mode without
-  it), Bruno Syncer (FastAPI backend), Text Diff and Dev Toolbox (single static files, no
+- Plugins today: Retro Board (Vue 3, WebSocket backend in the full hub, Supabase on the static
+  copy when configured, a single-device mode without either), Bruno Syncer (FastAPI backend), Text Diff and Dev Toolbox (single static files, no
   backend), Mock API (Node backend).
 - **Confirmed plan:** Kıraathane (the team's party-game site, a separate repository) will be added
   as a plugin.
 - **Confirmed for the first stage:** on GitHub Pages, Mock API and Bruno Syncer may be missing.
-  Making them work without a server (Supabase was named as a possibility) is later work and
-  **undecided**.
+  Supabase (free plan) is the chosen way to cover server work there; Retro Board is the first
+  plugin moved. Mock API is next. Bruno Syncer works on a local folder and cannot move to it.
 - The interface is in Turkish.
 - The hub keeps favourites and recently opened tools in the browser (`localStorage`); nothing
-  about a visitor is stored on a server.
-- Backends are in-memory: a restart loses Retro Board rooms and Mock API endpoints.
+  about a visitor is stored on a server. There are still no accounts.
+- The full hub's backends are in-memory: a restart loses Retro Board rooms and Mock API endpoints.
+  On the static copy with Supabase, Retro Board rooms and cards are stored in Supabase and deleted
+  after 30 days without use.
 - The landing page has keyboard shortcuts: `/` focuses search, `1`–`9` open a tool.
 
 ## Brand Commitments

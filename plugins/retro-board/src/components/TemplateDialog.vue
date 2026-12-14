@@ -28,7 +28,8 @@ async function open() {
   error.value = "";
   // Yerel liste hemen görünür; sunucu varsa onun listesi yerine geçer
   templates.value = LOCAL_TEMPLATES;
-  if (!store.backend) return;
+  // Şablon listesini yalnızca hub backend'i sunar; Supabase modunda yerel liste geçerlidir
+  if (store.mode !== "hub") return;
   try {
     const res = await fetch(withBase("/api/templates"));
     if (!res.ok) throw new Error(String(res.status));

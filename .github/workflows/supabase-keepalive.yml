@@ -1,0 +1,29 @@
+name: Supabase keepalive
+
+# Supabase'in free planı, bir hafta boyunca az kullanılan projeyi duraklatır. Bu iş her gün
+# veritabanında küçük bir sorgu çalıştırır (hub_ping), böylece iki retro arasındaki boşlukta
+# proje duraklamaz. Pages derlemesiyle aynı iki değişkeni kullanır; tanımlı değillerse atlanır.
+# Not: GitHub, 60 gün commit almayan repolarda zamanlanmış işleri kendiliğinden kapatır.
+
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    if: vars.SUPABASE_URL != '' && vars.SUPABASE_PUBLISHABLE_KEY != ''
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - name: Ping database
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 30 --retry 3 --retry-delay 20 \
+            -X POST "${SUPABASE_URL%/}/rest/v1/rpc/hub_ping" \
+            -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
+            -H "Content-Type: application/json" \
+            -d '{}'

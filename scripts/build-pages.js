@@ -6,6 +6,7 @@
    her plugin plugins.json'daki "pages" alanına göre ele alınır:
      true     tarayıcıda tam çalışır, kopyalanır
      "local"  backend'i var ama onsuz da çalışır (tek cihaz modu), kopyalanır
+     "supabase"  statik kopyada sunucu işini Supabase görür; Supabase ayarlı değilse "local" gibidir
      false    backend şart, kopyalanmaz; katalogda "Sunucu gerekir" olarak görünür
    Alan yoksa: backend'i olmayan ve dist'i olan plugin true, diğerleri false sayılır.
    Bütün yollar göreli olduğu için çıktı herhangi bir alt yolda (/hub/ gibi) çalışır.
@@ -51,6 +52,45 @@ function addReturnLinks(dir) {
   }
 }
 
+/* Ortak ayar: dist/assets/hub-config.json. Statik kopyada sunucu işini Supabase görür
+   (README, "Supabase"); adres ve yayınlanabilir anahtar derleme ortamından gelir:
+     SUPABASE_URL              https://<proje>.supabase.co
+     SUPABASE_PUBLISHABLE_KEY  sb_publishable_... (ya da eski "anon" anahtarı)
+   İkisi de tarayıcıya gider ve gizli değildir; veriyi veritabanındaki kurallar korur.
+   Gizli anahtar (sb_secret_..., service_role) buraya konursa derleme durur.
+   Değişkenler yoksa dosya boş kalır ve pluginler tek cihaz modunda çalışır. */
+function supabaseConfig() {
+  const url = (process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
+  const key = (process.env.SUPABASE_PUBLISHABLE_KEY || "").trim();
+  if (!url && !key) return null;
+  if (!url || !key) throw new Error("SUPABASE_URL ve SUPABASE_PUBLISHABLE_KEY birlikte verilmeli");
+  if (!/^https?:\/\/[^/\s]+$/.test(url)) throw new Error(`SUPABASE_URL geçersiz: ${url}`);
+  let role = "";
+  try {
+    role = JSON.parse(Buffer.from(key.split(".")[1], "base64url").toString("utf8")).role || "";
+  } catch {
+    // JWT değil: yeni biçimli anahtar
+  }
+  if (key.startsWith("sb_secret_") || role === "service_role") {
+    throw new Error("SUPABASE_PUBLISHABLE_KEY gizli bir anahtar içeriyor; yayınlanabilir (publishable/anon) anahtarı ver");
+  }
+  return { url, key };
+}
+
+const supabase = supabaseConfig();
+fs.writeFileSync(
+  path.join(OUT, "assets", "hub-config.json"),
+  JSON.stringify(supabase ? { supabase } : {}, null, 2) + "\n"
+);
+console.log(`[pages] supabase: ${supabase ? supabase.url : "ayarlı değil (tek cihaz modu)"}`);
+
+/* Katalogdaki durum etiketi */
+function status(mode) {
+  if (mode === "supabase") return supabase ? "cloud" : "local";
+  if (mode === "local") return "local";
+  return mode ? "static" : "needs-server";
+}
+
 const list = [];
 for (const plugin of Object.values(registry.all())) {
   const mode = pagesMode(plugin);
@@ -69,9 +109,9 @@ for (const plugin of Object.values(registry.all())) {
     description: plugin.description,
     icon: plugin.icon,
     hasBackend,
-    status: mode === "local" ? "local" : mode ? "static" : "needs-server",
+    status: status(mode),
   });
-  console.log(`[pages] ${plugin.id}: ${mode === "local" ? "kopyalandı (tek cihaz modu)" : mode ? "kopyalandı" : "sunucu gerekir, kopyalanmadı"}`);
+  console.log(`[pages] ${plugin.id}: ${{ local: "kopyalandı (tek cihaz modu)", cloud: "kopyalandı (Supabase ile canlı)", static: "kopyalandı" }[status(mode)] || "sunucu gerekir, kopyalanmadı"}`);
 }
 
 /* Katalog: listeyi sayfaya göm. "<" kaçışı, JSON'un script etiketini kapatmasını önler. */

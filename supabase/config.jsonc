@@ -1,0 +1,37 @@
+{
+  // POC Hub'ın Supabase projesi. Şema migrations/ altındaki SQL'den, fonksiyonlar functions/
+  // altından gelir; panelden elle değişiklik yapılmaz. Kurulum: kökteki README.md, "Supabase".
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "hub",
+  "api": {
+    "enabled": true,
+    "port": 54321,
+    "schemas": ["public"],
+    "extra_search_path": ["public", "extensions"],
+    "max_rows": 1000
+  },
+  "db": {
+    "port": 54322,
+    "shadow_port": 54320,
+    "major_version": 17,
+    "migrations": { "enabled": true }
+  },
+  "realtime": { "enabled": true },
+  // Hub hesap açmaz. Auth servisi yalnızca lokal yığının API anahtarlarını üretmesi için açık;
+  // kayıt kapalıdır. Dosya depolama ve e-posta kullanılmaz.
+  "auth": { "enabled": true, "enable_signup": false },
+  "storage": { "enabled": false },
+  "studio": { "enabled": false },
+  "local_smtp": { "enabled": false },
+  "analytics": { "enabled": false },
+  "edge_runtime": {
+    "enabled": true,
+    "policy": "per_worker",
+    "deno_version": 2
+  },
+  "functions": {
+    // Herkese açık GIF araması. Yayınlanabilir anahtar (sb_publishable_...) JWT olmadığı için
+    // ağ geçidindeki JWT doğrulaması kapalıdır.
+    "gifs": { "verify_jwt": false }
+  }
+}
