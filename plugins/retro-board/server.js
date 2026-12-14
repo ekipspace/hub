@@ -70,7 +70,7 @@ const TEMPLATES = {
   classic: {
     id: "classic",
     name: "Klasik Retro",
-    description: "Concise format: iyi / kötü / aksiyon",
+    description: "Kısa format: iyi / kötü / aksiyon",
     columns: [
       { key: "wentwell", label: "İyi Gidenler", accent: "#2e8b57" },
       { key: "toimprove", label: "Geliştirilecekler", accent: "#d9534f" },
