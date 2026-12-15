@@ -12,6 +12,7 @@
    dosyasıysa assets/hub-config.json'daki Supabase ayarına bakılır. */
 
 import { withBase, wsUrl } from "./base";
+import { hostSigner, hostVerifier, canSign } from "./sign";
 
 export async function detectMode() {
   try {
@@ -33,10 +34,38 @@ export async function detectMode() {
 }
 
 /* connect({ mode, cfg, code, role, onMessage, onStatus }) → { send(msg), close() } */
+/* Host'un mesajları imzalıdır. Kanal (Realtime ya da WS rölesi) herkese açık olduğundan bir
+   katılımcı host gibi "state" yayınlayabilirdi: sahte soru, sahte skor, sunumu ele geçirme.
+   Host her oturum için bir ECDSA anahtarı tutar (sign.js); katılımcı ilk geçerli imzalı mesajın
+   anahtarını sabitler ve sonra yalnızca o anahtarla imzalanmış mesajları kabul eder.
+   crypto.subtle yalnızca güvenli bağlamda (https, localhost) vardır; yoksa imza atlanır. */
 export async function connect(opts) {
-  if (opts.mode === "hub") return connectWs(opts);
-  if (opts.mode === "supabase") return connectSupabase(opts);
-  return connectLocal(opts);
+  if (opts.mode === "local") return connectLocal(opts);
+  const open = opts.mode === "hub" ? connectWs : connectSupabase;
+  if (!canSign()) return open(opts);
+
+  if (opts.role === "host") {
+    const signer = await hostSigner(opts.code);
+    const link = await open(opts);
+    let chain = Promise.resolve();
+    return {
+      send(msg) {
+        // Sıra korunur: imzalama async, mesajlar üretildiği sırayla gitsin
+        chain = chain.then(() => signer.wrap(msg)).then((signed) => link.send(signed), () => {});
+      },
+      close: () => link.close(),
+    };
+  }
+
+  const verifier = hostVerifier();
+  let chain = Promise.resolve();
+  const onMessage = opts.onMessage;
+  return open({
+    ...opts,
+    onMessage(raw) {
+      chain = chain.then(() => verifier.unwrap(raw)).then((msg) => msg && onMessage(msg), () => {});
+    },
+  });
 }
 
 function connectWs({ code, role, onMessage, onStatus }) {

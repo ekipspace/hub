@@ -75,7 +75,7 @@ export function createTransport({ url, key }) {
           return rpc("poker_finalize", { p_room: room, p_key: key, p_id: msg.id, p_estimate: msg.estimate });
         case "vote":
           return rpc("poker_vote", {
-            p_room: room, p_task: msg.taskId, p_voter: me.id, p_name: me.name, p_value: msg.value,
+            p_room: room, p_task: msg.taskId, p_voter: me.secret, p_name: me.name, p_value: msg.value,
           });
         default:
           return null;

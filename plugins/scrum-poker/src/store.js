@@ -1,6 +1,7 @@
 import { reactive, computed } from "vue";
 import { withBase, wsUrl, HOME_URL } from "./base";
 import { showToast } from "./toast";
+import { voterIdFrom } from "./sha256";
 
 /* Oda durumu ve sunucuyla konuşma. İki taşıyıcı aynı mesaj biçimini kullanır:
      "hub"       plugin backend'i (server.js), WebSocket
@@ -8,7 +9,8 @@ import { showToast } from "./toast";
    Ekran yalnızca bu store'u okur, hangi sunucuyla konuşulduğunu bilmez. */
 
 const NAME_KEY = "scrum-poker-name";
-const VOTER_KEY = "scrum-poker-voter";
+// Gizli oy belirteci. Eski "scrum-poker-voter" kimliği herkese görünüyordu, bu yüzden yenisi ayrı tutulur.
+const SECRET_KEY = "scrum-poker-secret";
 const SPECTATOR_KEY = "scrum-poker-spectator";
 const RECENT_KEY = "scrum-poker-recent";
 const ownerKeyFor = (id) => `scrum-poker-owner:${id}`;
@@ -29,15 +31,19 @@ function makeId() {
   return crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 }
 
-/* Bu tarayıcının kalıcı oy kimliği: sayfa yenilense de aynı kişi sayılır */
-function voterId() {
-  let id = read(VOTER_KEY);
-  if (!id) {
-    id = makeId();
-    write(VOTER_KEY, id);
+/* Bu tarayıcının kalıcı, gizli oy belirteci: sayfa yenilense de aynı kişi sayılır. Sunucuya
+   yalnızca bu gider; odada görünen kimlik onun özetidir (voterIdFrom), geri çevrilemez. Böylece
+   oy listesindeki kimliği bilen biri başkasının gizli oyunu göremez, onun yerine oy veremez. */
+function voterSecret() {
+  let secret = read(SECRET_KEY);
+  if (!secret || !/^[A-Za-z0-9_-]{16,64}$/.test(secret)) {
+    secret = makeId();
+    if (!/^[A-Za-z0-9_-]{16,64}$/.test(secret)) secret = `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}x0000000000000000`.slice(0, 40);
+    write(SECRET_KEY, secret);
   }
-  return id;
+  return secret;
 }
+const SECRET = voterSecret();
 
 let transport = null; // Supabase istemcisi; reaktif değil
 let ws = null;
@@ -62,7 +68,7 @@ export const store = reactive({
   tasks: [],
   participants: [],
 
-  me: { id: voterId(), name: read(NAME_KEY) || "", spectator: read(SPECTATOR_KEY) === "1" },
+  me: { id: voterIdFrom(SECRET), name: read(NAME_KEY) || "", spectator: read(SPECTATOR_KEY) === "1" },
   joined: false,
   myVotes: {}, // taskId -> kart (yalnızca kendi oyum)
   ownerKey: null,
@@ -188,7 +194,7 @@ export function applyMessage(m) {
 /* ---------- Hub (WebSocket) ---------- */
 async function loadHubRoom() {
   try {
-    const res = await fetch(withBase(`/api/rooms/${encodeURIComponent(store.roomId)}?voter=${encodeURIComponent(store.me.id)}`));
+    const res = await fetch(withBase(`/api/rooms/${encodeURIComponent(store.roomId)}?voter=${encodeURIComponent(SECRET)}`));
     if (res.status === 404) {
       store.notFound = true;
       return;
@@ -240,14 +246,14 @@ function scheduleReconnect() {
 
 function sendJoin() {
   if (ws && ws.readyState === WebSocket.OPEN) {
-    ws.send(JSON.stringify({ type: "join", voter: store.me.id, name: store.me.name, spectator: store.me.spectator }));
+    ws.send(JSON.stringify({ type: "join", voter: SECRET, name: store.me.name, spectator: store.me.spectator }));
   }
 }
 
 /* ---------- Supabase ---------- */
 async function loadSupabaseRoom() {
   try {
-    const room = await transport.getRoom(store.roomId, store.me.id);
+    const room = await transport.getRoom(store.roomId, SECRET);
     if (!room) {
       store.notFound = true;
       return;
@@ -272,7 +278,7 @@ async function loadSupabaseRoom() {
 async function resyncSupabase() {
   if (store.joined) transport.track({ ...store.me });
   try {
-    const room = await transport.getRoom(store.roomId, store.me.id);
+    const room = await transport.getRoom(store.roomId, SECRET);
     if (!room) return markRoomGone();
     if (!store.queue.length) setRoom(room);
   } catch {}
@@ -286,7 +292,7 @@ async function flushSupabase() {
     while (store.queue.length && !store.roomGone) {
       const msg = store.queue[0];
       try {
-        await transport.apply(store.roomId, msg, store.me);
+        await transport.apply(store.roomId, msg, { ...store.me, secret: SECRET });
         store.queue.shift();
         // Kanal kopuksa yayın gelmez: değişikliği veritabanından okuyarak göster
         if (!store.connected) scheduleResync();
@@ -317,7 +323,7 @@ function scheduleResync() {
   clearTimeout(resyncTimer);
   resyncTimer = setTimeout(async () => {
     try {
-      const room = await transport.getRoom(store.roomId, store.me.id);
+      const room = await transport.getRoom(store.roomId, SECRET);
       if (room && !store.queue.length) setRoom(room);
     } catch {}
   }, 300);

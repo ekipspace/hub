@@ -95,6 +95,14 @@ function taskJson(task, forVoter) {
   };
 }
 
+/* İstemci gizli belirtecini gönderir; odada görünen kimlik onun SHA-256 özetinin ilk 32 hanesidir
+   (src/sha256.js ve Supabase'teki poker_voter_id ile aynı). Kimliği bilen, belirteci bilemez. */
+const SECRET = /^[A-Za-z0-9_-]{16,64}$/;
+function voterIdFrom(secret) {
+  if (typeof secret !== "string" || !SECRET.test(secret)) return null;
+  return crypto.createHash("sha256").update(secret).digest("hex").slice(0, 32);
+}
+
 function roomState(room, forVoter) {
   return {
     id: room.id,
@@ -274,7 +282,7 @@ const server = http.createServer((req, res) => {
   if (req.method === "GET" && url.pathname.startsWith("/api/rooms/")) {
     const room = rooms.get(url.pathname.split("/")[3]);
     if (!room) return json(res, 404, { error: "Oda bulunamadı" });
-    return json(res, 200, roomState(room, url.searchParams.get("voter")));
+    return json(res, 200, roomState(room, voterIdFrom(url.searchParams.get("voter"))));
   }
 
   if (req.method === "GET" && url.pathname === "/api/features") {
@@ -332,7 +340,7 @@ wss.on("connection", (ws, req) => {
     if (!msg || typeof msg !== "object") return;
 
     if (msg.type === "join") {
-      const id = clean(msg.voter, 64);
+      const id = voterIdFrom(msg.voter);
       if (!id) return;
       voter = { id, name: clean(msg.name, LIMITS.name) || "İsimsiz", spectator: !!msg.spectator };
       room.participants.set(ws, voter);
