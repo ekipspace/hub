@@ -378,7 +378,7 @@ onBeforeUnmount(() => {
 .dots-nav { list-style: none; margin: 0 auto; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 .dot { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; transition: all 200ms var(--ease); }
 .dot--done { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
-.dot--on { background: var(--accent); color: #fff; border-color: var(--accent); transform: scale(1.15); box-shadow: 0 0 0 4px var(--accent-ring, #bfe3dc); }
+.dot--on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); transform: scale(1.15); box-shadow: 0 0 0 4px var(--accent-ring); }
 .dot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .btn--next { min-width: 150px; justify-content: center; height: 40px; }
 @media (max-width: 900px) {

@@ -11,7 +11,7 @@ export default defineConfig({
     proxy: {
       "/api": "http://localhost:4104",
       "/ws": { target: "ws://localhost:4104", ws: true },
-      "^/assets/(hub\\.css|hub-config\\.json|icons\\.svg|favicon\\.svg|fonts/.*)": "http://localhost:4100",
+      "^/assets/(hub\\.css|theme\\.js|hub-config\\.json|icons\\.svg|favicon\\.svg|fonts/.*)": "http://localhost:4100",
     },
   },
   build: { outDir: "dist", emptyOutDir: true },

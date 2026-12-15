@@ -26,7 +26,13 @@ async function loadFonts() {
 }
 
 function tokenRgb(name, fallback) {
-  const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  /* PDF her zaman açık temayla çizilir: koyu temadayken de açık tokenları oku */
+  const probe = document.createElement("span");
+  probe.setAttribute("data-theme", "light");
+  probe.hidden = true;
+  document.body.appendChild(probe);
+  const raw = getComputedStyle(probe).getPropertyValue(name).trim();
+  probe.remove();
   const m = /^#([0-9a-f]{6})$/i.exec(raw);
   if (!m) return fallback;
   const n = parseInt(m[1], 16);

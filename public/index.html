@@ -7,6 +7,7 @@
   <meta name="description" content="Ekibin küçük geliştirici araçları tek adreste.">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/hub.css">
+  <script src="assets/theme.js"></script>
   <style>
     .hub-brand { display: flex; align-items: center; gap: var(--s2); font-size: 17px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
     .search {
@@ -16,7 +17,7 @@
       transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease), background-color 150ms var(--ease);
     }
     .search:hover { border-color: var(--border-strong); }
-    .search:focus-within { background: var(--surface); border-color: var(--accent); box-shadow: 0 0 0 3px #bfe3dc; }
+    .search:focus-within { background: var(--surface); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
     .search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--ink); }
     .search input::placeholder { color: var(--muted); opacity: 1; }
     .search input::-webkit-search-cancel-button { display: none; }

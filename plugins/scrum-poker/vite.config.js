@@ -13,7 +13,7 @@ export default defineConfig({
       "/api": "http://localhost:4105",
       "/ws": { target: "ws://localhost:4105", ws: true },
       // Ortak tasarım sistemi hub'dan gelir
-      "^/assets/(hub\\.css|hub-config\\.json|icons\\.svg|favicon\\.svg|fonts/.*)": "http://localhost:4100",
+      "^/assets/(hub\\.css|theme\\.js|hub-config\\.json|icons\\.svg|favicon\\.svg|fonts/.*)": "http://localhost:4100",
     },
   },
   build: {
