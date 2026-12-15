@@ -19,6 +19,24 @@
       }
     },
     {
+      "id": "nabiz",
+      "name": "Nabız",
+      "description": "Canlı anket, puanlı quiz, kelime bulutu ve soru-cevap. Ekip kod ya da QR ile telefondan katılır.",
+      "icon": "nabiz",
+      "pages": "supabase",
+      "root": "plugins/nabiz",
+      "dist": "plugins/nabiz/dist",
+      "backend": {
+        "enabled": true,
+        "command": "node",
+        "args": [
+          "server.js"
+        ],
+        "port": 4104,
+        "env": {}
+      }
+    },
+    {
       "id": "bruno-syncer",
       "name": "Bruno Syncer",
       "description": "Swagger/OpenAPI tanımlarını Bruno koleksiyonlarıyla eşitler.",

@@ -25,6 +25,7 @@ hub/
     return-link.js  # ortak kabuğu kullanmayan pluginlere "Hub" dönüş bağlantısı
   plugins/
     retro-board/   # Vue 3 (Vite build) + Node WS backend
+    nabiz/         # Vue 3 (Vite build) + Node WS röle backend'i: canlı anket, quiz, kelime bulutu
     bruno-syncer/  # Python (FastAPI) backend, frontend'i backend servis eder
     mock-api/      # statik frontend (public/) + bağımlılıksız Node backend
     text-diff/     # sadece statik frontend (dist/ commit'li)
@@ -202,6 +203,7 @@ etkilenmez; kendi plugin backend'lerini kullanmaya devam eder.
 | --- | --- |
 | Retro Board | Odalar ve kartlar Postgres'te, canlı senkron Realtime Broadcast ile, katılımcılar Presence ile, GIF araması `gifs` Edge Function'ında |
 | Mock API | Endpoint tanımları Postgres'te, mock adresleri `mock` Edge Function'ında (`https://<ref>.supabase.co/functions/v1/mock/<id>/...`), veri üretici tarayıcıda |
+| Nabız | Yalnızca Realtime: sunum ekranı `nabiz:<kod>` kanalına yayar, katılımcılar `nabiz:<kod>:in` kanalına REST ile yazar. Tablo, fonksiyon ya da migration yok; oturumun hakemi sunum ekranını açan tarayıcı |
 | Gamehub | Yalnızca Realtime: masadaki cihazlar `room:<kod>` kanalında Broadcast ve Presence ile konuşur. Tablo, fonksiyon ya da migration yok; oyunun hakemi masayı açan kişinin tarayıcısı |
 
 Supabase ayarlı değilse ya da ağdan ulaşılamıyorsa Retro Board tek cihaz moduna düşer. Mock API
@@ -331,6 +333,7 @@ Pages'e hub'ın **statik kopyası** gider: katalog ve tarayıcıda çalışan pl
 | Plugin | Pages'te |
 | --- | --- |
 | Text Diff, Dev Toolbox | Tam çalışır |
+| Nabız | Supabase ayarlıysa cihazlar arası canlı; değilse yalnızca aynı tarayıcının sekmeleri arasında |
 | Retro Board | Supabase ayarlıysa canlı; değilse tek cihaz modunda çalışır (pano tarayıcıda saklanır, canlı oda yok) |
 | Gamehub | Şu an kapalı, katalogda yok. Açıldığında: Supabase ayarlıysa cihazlar arası oynanır; değilse yalnızca aynı tarayıcının sekmeleri arasında |
 | Mock API | Supabase ayarlıysa çalışır; değilse katalogda "Sunucu gerekir" olarak görünür |
@@ -406,3 +409,18 @@ ulaşılabildiği ayrıca doğrulanmalı.
 - **Ortak kader:** tüm pluginler aynı pod'da; bir crash restart'ı hepsini etkileyebilir.
 - **Plugin ekleme = image rebuild** (sonraki adım: hub açılışta plugin'leri dışarıdan çeksin).
 - **State:** in-memory pluginler pod restart'ında veri kaybeder (retro-board odaları gibi).
+
+## Nabız
+
+Toplantı içi canlı etkileşim: anket, süreli ve puanlı quiz (skor tablosu, kürsü), kelime bulutu,
+oylanan soru-cevap. Sunan kişi hazırlık ekranında etkinlikleri dizer ve "Canlı başlat"a basar;
+sunum ekranı 6 haneli kodu ve QR'ı gösterir, ekip telefondan (`?join=<kod>`) katılır.
+
+- **Hakem sunum ekranıdır.** Oturum durumu, puanlar ve cevaplar sunumu açan tarayıcıda tutulur
+  (`localStorage`); sayfa yenilenirse oturum kaldığı yerden sürer. Sunucu tarafı yalnızca mesaj
+  taşır: tam hubda `server.js` (WebSocket rölesi, durum yok), statik kopyada Supabase Realtime.
+- Katılımcının gönderdiği her şey sunum ekranının yayınında görünene kadar yeniden yollanır; sunum
+  ekranı aynı gönderimi iki kez saymaz.
+- Klavye: `→`/boşluk sonraki adım, `←` önceki, `F` tam ekran. Lobide bir katılımcının adına çift
+  tıklamak onu çıkarır; kelime bulutunda bir kelimeye tıklamak onu buluttan kaldırır.
+- Puan: doğru cevap süreye göre 500–1000 arası, yanlış ya da boş 0.
