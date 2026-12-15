@@ -18,6 +18,8 @@ function toError(error) {
   const code = error.code || "";
   e.gone = code === "P0002";
   e.full = code === "54000";
+  // Yalnızca retro yöneticisi (ya da kartın yazarı) yapabilir
+  e.denied = code === "42501";
   // PostgREST ve Postgres hataları kod taşır; kodsuz hata, isteğin sunucuya varmadığını gösterir
   e.network = !code;
   return e;
@@ -41,53 +43,62 @@ export function createTransport({ url, key }) {
   let channel = null;
 
   return {
+    /* Dönüş: { id, ownerKey }. Yönetici anahtarı yalnızca burada, odayı açana bir kez gelir. */
     createRoom(templateId, title, columns) {
       return rpc("retro_create_room", { p_template_id: templateId, p_title: title, p_columns: columns });
     },
 
-    /* Oda yoksa null. Kimlik uuid değilse veritabanına sormaya gerek yok. */
-    getRoom(roomId) {
+    /* Oda yoksa null. Kimlik uuid değilse veritabanına sormaya gerek yok.
+       key yöneticinin anahtarıysa isOwner, author bu tarayıcının belirteciyse kartlarda mine gelir. */
+    getRoom(roomId, key, author) {
       if (!UUID.test(roomId)) return Promise.resolve(null);
-      return rpc("retro_get_room", { p_room: roomId });
+      return rpc("retro_get_room", { p_room: roomId, p_key: key || null, p_author: author || null });
+    },
+
+    /* Yöneticisi olmayan (eski) odayı sahiplenir; dönüş yeni anahtar. */
+    claimRoom(roomId) {
+      return rpc("retro_claim_room", { p_room: roomId });
     },
 
     /* Store'un mesajını (server.js'in WebSocket protokolüyle aynı biçim) veritabanına uygular.
        Yayın veritabanından herkese gider; "add" ayrıca kartı döndürür ki kanal o an kopuk olsa
        bile ekleyen kişi kartını görsün. */
-    async apply(roomId, msg, author) {
+    async apply(roomId, msg, { name, key, author }) {
+      const who = { p_room: roomId, p_key: key || null, p_author: author || null };
       switch (msg.type) {
         case "add": {
           const item = await rpc("retro_add_item", {
             p_room: roomId,
             p_col: msg.col,
             p_text: msg.text || "",
-            p_author: author || null,
+            p_author: name || null,
             p_gif: msg.gif || null,
+            p_author_key: author || null,
           });
           return { type: "add", item };
         }
         case "update":
           await rpc("retro_update_item", {
-            p_room: roomId,
+            ...who,
             p_id: msg.id,
             p_text: typeof msg.text === "string" ? msg.text : null,
             p_done: typeof msg.done === "boolean" ? msg.done : null,
           });
           return null;
         case "removeGif":
-          await rpc("retro_remove_gif", { p_room: roomId, p_id: msg.id });
+          await rpc("retro_remove_gif", { ...who, p_id: msg.id });
           return null;
         case "delete":
-          await rpc("retro_delete_item", { p_room: roomId, p_id: msg.id });
+          await rpc("retro_delete_item", { ...who, p_id: msg.id });
           return null;
         case "title":
-          await rpc("retro_set_title", { p_room: roomId, p_title: msg.title });
+          await rpc("retro_set_title", { p_room: roomId, p_key: key || null, p_title: msg.title });
           return null;
         case "clear":
-          await rpc("retro_clear", { p_room: roomId });
+          await rpc("retro_clear", { p_room: roomId, p_key: key || null });
           return null;
         case "description":
-          await rpc("retro_set_description", { p_room: roomId, p_description: msg.description || "" });
+          await rpc("retro_set_description", { p_room: roomId, p_key: key || null, p_description: msg.description || "" });
           return null;
         case "react":
           await rpc("retro_react", { p_room: roomId, p_id: msg.id, p_voter: msg.voter, p_vote: msg.vote });

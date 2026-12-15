@@ -118,6 +118,38 @@ async function copyShare() {
   }
 }
 
+const ownerCopied = ref(false);
+async function copyOwnerLink() {
+  const ok = await store.shareLink(true);
+  if (ok) {
+    ownerCopied.value = true;
+    showToast("Yönetici linki kopyalandı. Yalnızca kendine sakla: açan herkes yönetici olur.");
+    setTimeout(() => (ownerCopied.value = false), 1600);
+  }
+}
+
+/* Yönetici rozeti: yöneticilik yeni alındığında bir kez parlar */
+const crownFresh = ref(false);
+watch(
+  () => store.isOwner,
+  (now, before) => {
+    if (now && before === false) {
+      crownFresh.value = false;
+      requestAnimationFrame(() => (crownFresh.value = true));
+    }
+  },
+);
+
+async function claimOwner() {
+  const ok = await askConfirm({
+    title: "Bu retronun yöneticisi sen ol",
+    body:
+      "Bu oda, yönetici özelliğinden önce açılmış. Yöneticiliği alan kişi başlığı ve açıklamayı değiştirir, board'u temizler ve her kartı silebilir. Yalnızca bir kişi alabilir.",
+    action: "Yönetici ol",
+  });
+  if (ok && (await store.claimOwner())) showToast("Artık bu retronun yöneticisisin 👑");
+}
+
 async function clearAll() {
   if (!store.items.length) {
     showToast("Silinecek madde yok.");
@@ -236,7 +268,7 @@ function exportPdf() {
             <span
               ref="titleEl"
               class="board-title"
-              contenteditable="true"
+              :contenteditable="store.canAdmin ? 'true' : 'false'"
               role="textbox"
               aria-label="Board başlığı"
               spellcheck="false"
@@ -244,6 +276,7 @@ function exportPdf() {
               @keydown="onTitleKeydown"
             >{{ store.title }}</span>
             <button
+              v-if="store.canAdmin"
               class="btn btn--ghost btn--sm btn--icon"
               type="button"
               aria-label="Başlığı düzenle"
@@ -256,6 +289,24 @@ function exportPdf() {
 
 
           <span class="status" :class="status.cls" role="status" :title="status.title || null">{{ status.text }}</span>
+
+          <span
+            v-if="store.roomId && store.isOwner"
+            class="owner-badge"
+            :class="{ 'is-new': crownFresh }"
+            title="Başlığı, açıklamayı ve tüm kartları sen yönetirsin"
+          >
+            <span class="owner-badge__crown" aria-hidden="true">👑</span>Retro yöneticisi
+          </span>
+          <button
+            v-else-if="store.roomId && !store.hasOwner && !store.roomGone"
+            class="btn btn--sm owner-claim"
+            type="button"
+            title="Bu odanın henüz yöneticisi yok"
+            @click="claimOwner"
+          >
+            <span aria-hidden="true">👑</span><span>Yönetici ol</span>
+          </button>
 
           <ul v-if="store.participants.length" class="people" aria-label="Katılımcılar">
             <li v-for="p in store.participants" :key="p.id" class="badge">
@@ -275,6 +326,17 @@ function exportPdf() {
               <Icon :name="copied ? 'check' : 'link'" /><span>{{ copied ? "Kopyalandı" : "Linki kopyala" }}</span>
             </button>
             <button
+              v-if="store.roomId && store.isOwner && store.ownerKey && !store.roomGone"
+              class="btn"
+              type="button"
+              aria-label="Yönetici linkini kopyala"
+              title="Başka bir cihazdan yönetici olarak açmak için. Kimseyle paylaşma."
+              @click="copyOwnerLink"
+            >
+              <Icon :name="ownerCopied ? 'check' : 'link'" /><span>{{ ownerCopied ? "Kopyalandı" : "Yönetici linki" }}</span>
+            </button>
+            <button
+              v-if="store.canAdmin"
               class="btn btn--danger"
               type="button"
               aria-label="Temizle"
@@ -300,9 +362,10 @@ function exportPdf() {
 
         <p
           ref="descEl"
+          v-if="store.canAdmin || store.description"
           class="board-desc"
           :class="{ 'is-new': descFresh, 'is-empty': !store.description }"
-          contenteditable="true"
+          :contenteditable="store.canAdmin ? 'true' : 'false'"
           role="textbox"
           aria-label="Board açıklaması"
           data-placeholder="Açıklama ekle: ör. Sprint Caps'i kazanan altyazısı"

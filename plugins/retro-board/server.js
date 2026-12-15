@@ -110,7 +110,15 @@ const TEMPLATES = {
 };
 
 /* ---------- Odalar ---------- */
-/** rooms: Map<roomId, { templateId, title, columns, items, participants, clients }> */
+/** rooms: Map<roomId, { templateId, title, columns, items, participants, clients, ownerKey, authors }>
+
+   Yetki (hesap yok, Supabase'teki retro_* fonksiyonlarıyla aynı kurallar):
+     ownerKey  odayı açana POST /api/rooms yanıtında bir kez verilir. Başlık, açıklama, temizle ve
+               herhangi bir kartı düzenleme/silme bunu ister.
+     authors   kart id -> yazarın belirteci (tarayıcının odaya özel anonim belirteci). Kişi kendi
+               kartını düzenler, siler, GIF'ini kaldırır.
+   İkisi de hiçbir yanıtta ve yayında yer almaz. İstemci bağlanınca { type: "auth", key, author }
+   gönderir; sunucu bunu bağlantıya bağlar ve kişiye özel bir "sync" döner. */
 const rooms = new Map();
 
 function getRoom(id) {
@@ -137,6 +145,8 @@ function createRoom(templateId, customColumns) {
         })),
         items: [],
         description: "",
+        ownerKey: newKey(),
+        authors: new Map(),
         tea: new Map(),
         votes: new Map(),
         participants: new Map(),
@@ -156,6 +166,8 @@ function createRoom(templateId, customColumns) {
     columns: template.columns,
     items: [],
     description: "", // başlığın altındaki kısa açıklama (ör. Sprint Caps'i kazananı)
+    ownerKey: newKey(), // retro yöneticisinin anahtarı
+    authors: new Map(), // kart id -> yazarın belirteci
     votes: new Map(), // kart id -> (belirteç -> 1 | -1); kartta yalnızca likes/dislikes sayıları durur
     tea: new Map(), // "Bu sprint çayın nasıldı?": anonim oy belirteci -> çay. Dışarıya yalnızca sayılar çıkar.
     participants: new Map(), // ws -> {name, color}
@@ -165,8 +177,21 @@ function createRoom(templateId, customColumns) {
   return { id, room };
 }
 
-function roomState(room) {
-  return {
+function newKey() {
+  return crypto.randomBytes(24).toString("hex");
+}
+
+/* Anahtar karşılaştırması: uzunluk farkı ve zamanlama sızdırmasın */
+function sameKey(a, b) {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+
+/* who verilirse (bağlantının kimliği) kişiye özel alanlar eklenir: isOwner ve kartlarda mine */
+function roomState(room, who) {
+  const state = {
     templateId: room.templateId,
     title: room.title,
     description: room.description,
@@ -174,7 +199,13 @@ function roomState(room) {
     columns: room.columns,
     items: room.items,
     participants: [...room.participants.values()],
+    hasOwner: true,
   };
+  if (who) {
+    state.isOwner = !!who.isOwner;
+    state.items = room.items.map((i) => ({ ...i, mine: !!who.author && room.authors.get(i.id) === who.author }));
+  }
+  return state;
 }
 
 /* ---------- Bu sprint çayın nasıldı? ----------
@@ -219,9 +250,9 @@ const server = http.createServer((req, res) => {
           customColumns = parsed.columns;
         }
       } catch {}
-      const { id } = createRoom(templateId, customColumns);
+      const { id, room } = createRoom(templateId, customColumns);
       res.writeHead(201, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ id }));
+      res.end(JSON.stringify({ id, ownerKey: room.ownerKey }));
     });
     return;
   }
@@ -355,6 +386,16 @@ wss.on("connection", (ws, req) => {
   room.clients.add(ws);
 
   let participant = null;
+  // Bağlantının kimliği: "auth" mesajıyla dolar
+  const who = { isOwner: false, author: null };
+  const canEdit = (itemId) => who.isOwner || (!!who.author && room.authors.get(itemId) === who.author);
+  const deny = (message) => {
+    ws.send(JSON.stringify({ type: "denied", message }));
+    // İyimser değişikliği geri alsın diye odanın gerçek hali
+    ws.send(JSON.stringify({ type: "sync", ...roomState(room, who) }));
+  };
+  const DENIED = "Bu işlem yalnızca retro yöneticisine açık";
+  const NOT_YOURS = "Yalnızca kendi kartını değiştirebilirsin (yönetici hepsini değiştirebilir)";
 
   ws.send(JSON.stringify({ type: "sync", ...roomState(room) }));
 
@@ -367,6 +408,13 @@ wss.on("connection", (ws, req) => {
     }
 
     switch (msg.type) {
+      case "auth": {
+        who.isOwner = sameKey(msg.key, room.ownerKey);
+        who.author = typeof msg.author === "string" && VOTER.test(msg.author) ? msg.author : null;
+        ws.send(JSON.stringify({ type: "sync", ...roomState(room, who) }));
+        break;
+      }
+
       // Katılım: isim bildirimi
       case "join": {
         const name = String(msg.name || "").trim().slice(0, 40) || "İsimsiz";
@@ -397,13 +445,16 @@ wss.on("connection", (ws, req) => {
         if (!room.columns.some((c) => c.key === item.col)) return;
         if (!item.text.trim() && !item.gif) return; // en az biri dolu olmalı
         room.items.push(item);
-        broadcast(roomId, ws, { type: "add", item }, true);
+        if (who.author) room.authors.set(item.id, who.author);
+        broadcast(roomId, ws, { type: "add", item });
+        ws.send(JSON.stringify({ type: "add", item: { ...item, mine: !!who.author } }));
         break;
       }
 
       case "update": {
         const item = room.items.find((i) => i.id === msg.id);
         if (!item) return;
+        if (!canEdit(item.id)) return deny(NOT_YOURS);
         if (typeof msg.text === "string") item.text = msg.text.slice(0, 500);
         if (typeof msg.done === "boolean") item.done = msg.done;
         broadcast(roomId, ws, {
@@ -419,25 +470,31 @@ wss.on("connection", (ws, req) => {
       case "removeGif": {
         const item = room.items.find((i) => i.id === msg.id);
         if (!item) return;
+        if (!canEdit(item.id)) return deny(NOT_YOURS);
         item.gif = null;
         broadcast(roomId, ws, { type: "gifRemoved", id: item.id }, true);
         break;
       }
 
       case "delete": {
+        if (!room.items.some((i) => i.id === msg.id)) return;
+        if (!canEdit(msg.id)) return deny(NOT_YOURS);
         room.items = room.items.filter((i) => i.id !== msg.id);
         room.votes.delete(msg.id);
-        broadcast(roomId, ws, msg, true);
+        room.authors.delete(msg.id);
+        broadcast(roomId, ws, { type: "delete", id: msg.id }, true);
         break;
       }
 
       case "title": {
+        if (!who.isOwner) return deny(DENIED);
         room.title = String(msg.title || "Retro").slice(0, 120);
         broadcast(roomId, ws, { type: "title", title: room.title }, true);
         break;
       }
 
       case "description": {
+        if (!who.isOwner) return deny(DENIED);
         room.description = String(msg.description || "").trim().slice(0, 280);
         broadcast(roomId, ws, { type: "description", description: room.description }, true);
         break;
@@ -469,9 +526,11 @@ wss.on("connection", (ws, req) => {
       }
 
       case "clear": {
+        if (!who.isOwner) return deny(DENIED);
         room.items = [];
         room.votes.clear();
-        broadcast(roomId, ws, msg, true);
+        room.authors.clear();
+        broadcast(roomId, ws, { type: "clear" }, true);
         break;
       }
     }

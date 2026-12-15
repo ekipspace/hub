@@ -7,6 +7,17 @@ import { withEmoji } from "../emoji";
 
 const NAME_KEY = "retro-board-name";
 const LOCAL_KEY = "retro-board-local-v1";
+const ownerKeyFor = (id) => `retro-board-owner:${id}`;
+
+/* Yalnızca retro yöneticisinin yapabildiği işlemler ve kartın yazarı ya da yöneticinin yapabildikleri.
+   Asıl kontrol sunucudadır (server.js, retro_* fonksiyonları); burası düğmeleri gizler ve boşuna
+   istek atılmasını önler. */
+const DENIED = "Bu işlem yalnızca retro yöneticisine açık";
+const NOT_YOURS = "Yalnızca kendi kartını değiştirebilirsin (yönetici hepsini değiştirebilir)";
+
+/* Supabase'te bu yayınlar yıkıcıdır: içeriğine güvenmek yerine oda veritabanından yeniden okunur.
+   Kanal herkese açık olduğu için biri sahte bir "clear" yayınlasa bile board boşalmaz. */
+const VERIFY_EVENTS = new Set(["clear", "delete", "title", "description", "owner"]);
 
 function makeId() {
   return crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random());
@@ -49,6 +60,17 @@ function writeStorage(key, value) {
   }
 }
 
+/* Yönetici linki: ?room=<id>#key=<anahtar>. Anahtar bu tarayıcıya kaydedilir ve adresten silinir
+   (ekran paylaşırken görünmesin, katılımcı linki olarak yanlışlıkla gitmesin). */
+function adoptOwnerKey(roomId) {
+  const m = /(?:^|[#&])key=([A-Za-z0-9_-]+)/.exec(location.hash);
+  if (m) {
+    writeStorage(ownerKeyFor(roomId), m[1]);
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+  return readStorage(ownerKeyFor(roomId));
+}
+
 export const useBoardStore = defineStore("board", {
   state: () => ({
     roomId: new URLSearchParams(location.search).get("room") || null,
@@ -59,6 +81,11 @@ export const useBoardStore = defineStore("board", {
     myTea: null,
     /* Bu tarayıcının kart oyları: kart id -> 1 (👍) | -1 (👎) */
     myVotes: {},
+    /* Retro yöneticisi: odayı açan tarayıcının anahtarı. isOwner sunucunun onayıdır;
+       hasOwner false ise oda bu özellikten önce açılmıştır ve yöneticiliği ilk alan olur. */
+    ownerKey: null,
+    isOwner: false,
+    hasOwner: true,
     columns: [],
     items: [],
     participants: [],
@@ -91,6 +118,10 @@ export const useBoardStore = defineStore("board", {
       return !!col && /action/i.test(col.label);
     },
     itemsByCol: (s) => (colKey) => s.items.filter((i) => i.col === colKey),
+    /* Board'u yönetebilir mi (başlık, açıklama, temizle). Tek cihaz board'unda herkes yöneticidir. */
+    canAdmin: (s) => !s.roomId || s.isOwner,
+    /* Kartı düzenleyip silebilir mi: kendi kartı ya da yönetici */
+    canEdit: (s) => (item) => !s.roomId || s.isOwner || !!item.mine,
     pickedGifFor: (s) => (colKey) => (s.gif.picked && s.gif.picked.colKey === colKey ? s.gif.picked : null),
   },
 
@@ -98,6 +129,11 @@ export const useBoardStore = defineStore("board", {
     /* ---------- Başlatma ---------- */
     async init() {
       this.myVotes = savedVotes(this.roomId);
+      if (this.roomId) {
+        this.ownerKey = adoptOwnerKey(this.roomId);
+        // Sunucu onaylayana kadar anahtarı olan yönetici sayılır (düğmeler hemen görünsün)
+        this.isOwner = !!this.ownerKey;
+      }
       await this.loadFeatures();
       try {
         if (!this.roomId) {
@@ -197,6 +233,8 @@ export const useBoardStore = defineStore("board", {
     applyMessage(m) {
       switch (m.type) {
         case "sync":
+          if (typeof m.isOwner === "boolean") this.isOwner = m.isOwner;
+          if (typeof m.hasOwner === "boolean") this.hasOwner = m.hasOwner;
           this.title = m.title;
           this.description = m.description || "";
           this.tea = normalizeTea(m.tea);
@@ -215,8 +253,18 @@ export const useBoardStore = defineStore("board", {
         case "left":
           this.participants = m.participants;
           break;
-        case "add":
-          if (!this.items.some((i) => i.id === m.item.id)) this.items.push(m.item);
+        case "add": {
+          // Kendi kartımın yankısı (mine) yayından sonra da gelebilir: işareti kaybetme
+          const it = this.items.find((i) => i.id === m.item.id);
+          if (!it) this.items.push(m.item);
+          else if (m.item.mine) it.mine = true;
+          break;
+        }
+        case "owner":
+          this.hasOwner = true;
+          break;
+        case "denied":
+          showToast(m.message || DENIED);
           break;
         case "update": {
           const it = this.items.find((i) => i.id === m.id);
@@ -262,7 +310,7 @@ export const useBoardStore = defineStore("board", {
        bağlanışta oda baştan okunur, böylece kopukken kaçan değişiklikler de gelir. */
     async loadSupabaseRoom() {
       try {
-        const room = await transport.getRoom(this.roomId);
+        const room = await transport.getRoom(this.roomId, this.ownerKey, teaVoter());
         if (!room) {
           this.notFound = true;
           return;
@@ -274,7 +322,7 @@ export const useBoardStore = defineStore("board", {
         return;
       }
       transport.subscribe(this.roomId, {
-        onMessage: (m) => this.applyMessage(m),
+        onMessage: (m) => (VERIFY_EVENTS.has(m.type) ? this.verifySoon() : this.applyMessage(m)),
         onPresence: (list) => {
           this.participants = list;
         },
@@ -294,12 +342,28 @@ export const useBoardStore = defineStore("board", {
       this.myTea = savedTea(this.roomId);
       this.columns = room.columns || [];
       this.items = room.items || [];
+      this.hasOwner = room.hasOwner !== false;
+      this.isOwner = !!room.isOwner;
+    },
+
+    /* Yıkıcı bir yayın geldi: odayı veritabanından oku (aynı anda gelenler tek okumada birleşir). */
+    verifySoon() {
+      clearTimeout(this._verify);
+      this._verify = setTimeout(async () => {
+        try {
+          const room = await transport.getRoom(this.roomId, this.ownerKey, teaVoter());
+          if (!room) return this.markRoomGone();
+          if (!this.queue.length) this.setRoom(room);
+        } catch {
+          // geçici: bir sonraki yayında ya da yeniden bağlanışta düzelir
+        }
+      }, 250);
     },
 
     async resyncSupabase() {
       if (this.me) transport.track(this.me);
       try {
-        const room = await transport.getRoom(this.roomId);
+        const room = await transport.getRoom(this.roomId, this.ownerKey, teaVoter());
         if (!room) return this.markRoomGone();
         // Gönderilmeyi bekleyen yerel değişiklik varsa üstüne yazma; onlar gidince yayınla gelir
         if (!this.queue.length) this.setRoom(room);
@@ -318,7 +382,11 @@ export const useBoardStore = defineStore("board", {
         while (this.queue.length && !this.roomGone) {
           const msg = this.queue[0];
           try {
-            const echo = await transport.apply(this.roomId, msg, this.myName);
+            const echo = await transport.apply(this.roomId, msg, {
+              name: this.myName,
+              key: this.ownerKey,
+              author: teaVoter(),
+            });
             this.queue.shift();
             if (echo) this.applyMessage(echo);
           } catch (e) {
@@ -334,6 +402,11 @@ export const useBoardStore = defineStore("board", {
             }
             this.queue.shift();
             if (e.full) showToast("Bu oda kart sınırına ulaştı, yeni kart eklenemedi");
+            if (e.denied) {
+              // Sunucu reddetti: iyimser değişikliği geri almak için odayı yeniden oku
+              showToast(["title", "description", "clear"].includes(msg.type) ? DENIED : NOT_YOURS);
+              this.verifySoon();
+            }
           }
         }
       } finally {
@@ -385,6 +458,9 @@ export const useBoardStore = defineStore("board", {
       ws.onopen = () => {
         this.connected = true;
         this.reconnecting = false;
+        // Kim olduğumuzu bildir: sunucu yönetici anahtarını ve kart yazarlığını buna göre tanır,
+        // kişiye özel bir "sync" ile isOwner ve kendi kartlarımızı (mine) döner
+        ws.send(JSON.stringify({ type: "auth", key: this.ownerKey || null, author: teaVoter() }));
         // Yeniden bağlanınca sunucu katılımcıyı unutmuştur: adı tekrar bildir
         if (this.myName) ws.send(JSON.stringify({ type: "join", name: this.myName }));
         this.flushQueue();
@@ -479,15 +555,30 @@ export const useBoardStore = defineStore("board", {
       }
     },
 
+    /* İzin yoksa kullanıcıya söyler ve false döner */
+    allowedFor(item) {
+      if (this.canEdit(item)) return true;
+      showToast(NOT_YOURS);
+      return false;
+    },
+
+    allowedAdmin() {
+      if (this.canAdmin) return true;
+      showToast(DENIED);
+      return false;
+    },
+
     updateItem(item, rawText) {
       const newText = withEmoji(rawText);
       if (!newText || newText === item.text) return;
+      if (!this.allowedFor(item)) return;
       item.text = newText;
       if (this.roomId) this.send({ type: "update", id: item.id, text: newText, done: item.done });
       else this.saveLocal();
     },
 
     toggleDone(item) {
+      if (!this.allowedFor(item)) return;
       item.done = !item.done;
       if (this.roomId) this.send({ type: "update", id: item.id, text: item.text, done: item.done });
       else this.saveLocal();
@@ -513,12 +604,14 @@ export const useBoardStore = defineStore("board", {
     },
 
     removeGif(item) {
+      if (!this.allowedFor(item)) return;
       item.gif = null;
       if (this.roomId) this.send({ type: "removeGif", id: item.id });
       else this.saveLocal();
     },
 
     deleteItem(item) {
+      if (!this.allowedFor(item)) return;
       this.items = this.items.filter((i) => i.id !== item.id);
       if (this.roomId) this.send({ type: "delete", id: item.id });
       else this.saveLocal();
@@ -526,6 +619,7 @@ export const useBoardStore = defineStore("board", {
 
     setTitle(t) {
       if (t === this.title) return;
+      if (!this.allowedAdmin()) return;
       this.title = t;
       if (this.roomId) this.send({ type: "title", title: t });
       else this.saveLocal();
@@ -534,6 +628,7 @@ export const useBoardStore = defineStore("board", {
     setDescription(d) {
       const text = String(d || "").trim().slice(0, 280);
       if (text === this.description) return;
+      if (!this.allowedAdmin()) return;
       this.description = text;
       if (this.roomId) this.send({ type: "description", description: text });
       else this.saveLocal();
@@ -558,6 +653,7 @@ export const useBoardStore = defineStore("board", {
     },
 
     clearAll() {
+      if (!this.allowedAdmin()) return;
       this.items = [];
       if (this.roomId) this.send({ type: "clear" });
       else this.saveLocal();
@@ -575,7 +671,9 @@ export const useBoardStore = defineStore("board", {
         const board = buildLocalBoard(templateId, customColumns);
         let id;
         try {
-          id = await transport.createRoom(templateId, board.title, board.columns);
+          const created = await transport.createRoom(templateId, board.title, board.columns);
+          id = created && created.id;
+          if (created && created.ownerKey) writeStorage(ownerKeyFor(id), created.ownerKey);
         } catch (e) {
           if (!e.network) throw e;
           // Supabase'e ulaşılamıyor: bundan sonra tek cihaz modu önerilsin (TemplateDialog notu)
@@ -593,8 +691,9 @@ export const useBoardStore = defineStore("board", {
         body: JSON.stringify(body),
       });
       if (!res.ok) throw new Error(`sunucu ${res.status} yanıtı verdi`);
-      const { id } = await res.json();
+      const { id, ownerKey } = await res.json();
       if (!id) throw new Error("sunucu oda numarası döndürmedi");
+      if (ownerKey) writeStorage(ownerKeyFor(id), ownerKey);
       location.href = `${HOME_URL}?room=${encodeURIComponent(id)}`;
       return "room";
     },
@@ -617,13 +716,36 @@ export const useBoardStore = defineStore("board", {
       this.gif.picked = null;
     },
 
-    async shareLink() {
-      const url = `${location.origin}${HOME_URL}?room=${encodeURIComponent(this.roomId)}`;
+    async shareLink(withKey = false) {
+      let url = `${location.origin}${HOME_URL}?room=${encodeURIComponent(this.roomId)}`;
+      if (withKey && this.ownerKey) url += `#key=${this.ownerKey}`;
       try {
         await navigator.clipboard.writeText(url);
         return true;
       } catch {
-        prompt("Bu linki takımınla paylaş:", url);
+        prompt(withKey ? "Yönetici linki (yalnızca kendine sakla):" : "Bu linki takımınla paylaş:", url);
+        return false;
+      }
+    },
+
+    /* Yöneticisi olmayan eski odayı sahiplen (yalnızca Supabase odaları; ilk alan olur). */
+    async claimOwner() {
+      if (this.mode !== "supabase" || this.hasOwner) return false;
+      try {
+        const key = await transport.claimRoom(this.roomId);
+        writeStorage(ownerKeyFor(this.roomId), key);
+        this.ownerKey = key;
+        this.isOwner = true;
+        this.hasOwner = true;
+        // Bu tarayıcıdaki kartlar artık "mine" değil ama yönetici hepsini düzenleyebilir
+        return true;
+      } catch (e) {
+        if (e.denied) {
+          this.hasOwner = true;
+          showToast("Bu odanın yöneticisi az önce belirlendi");
+        } else {
+          showToast("Yöneticilik alınamadı, biraz sonra yeniden dene");
+        }
         return false;
       }
     },

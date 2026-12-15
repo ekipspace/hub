@@ -37,6 +37,7 @@ watch(
   },
 );
 
+const editable = computed(() => store.canEdit(props.item) && !store.roomGone);
 const isAction = computed(() => store.isActionCol(props.item.col));
 /* Metinsiz kart: GIF'li kartta ne yapılacağını söyler, GIF'i de yoksa kart boştur */
 const placeholder = computed(() => {
@@ -46,11 +47,11 @@ const placeholder = computed(() => {
 </script>
 
 <template>
-  <article class="rcard" :class="{ 'is-done': item.done }">
+  <article class="rcard" :class="{ 'is-done': item.done, 'is-mine': item.mine }">
     <div
       ref="textEl"
       class="rcard__text"
-      contenteditable="true"
+      :contenteditable="editable ? 'true' : 'false'"
       role="textbox"
       aria-multiline="true"
       aria-label="Madde metni"
@@ -63,6 +64,7 @@ const placeholder = computed(() => {
     <div v-if="item.gif && item.gif.url" class="rcard__gif">
       <img :src="item.gif.url" alt="GIF" loading="lazy" />
       <button
+        v-if="editable"
         class="btn btn--sm btn--icon rcard__gif-remove"
         type="button"
         aria-label="GIF'i kaldır"
@@ -107,7 +109,7 @@ const placeholder = computed(() => {
         </button>
       </div>
 
-      <div class="rcard__actions">
+      <div v-if="editable" class="rcard__actions">
         <button
           v-if="isAction"
           class="btn btn--ghost btn--sm btn--icon"
