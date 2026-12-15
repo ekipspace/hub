@@ -136,6 +136,8 @@ function createRoom(templateId, customColumns) {
           accent: CUSTOM_COLORS[i % CUSTOM_COLORS.length],
         })),
         items: [],
+        description: "",
+        tea: new Map(),
         participants: new Map(),
         clients: new Set(),
       };
@@ -152,6 +154,8 @@ function createRoom(templateId, customColumns) {
     title: template.name,
     columns: template.columns,
     items: [],
+    description: "", // başlığın altındaki kısa açıklama (ör. Sprint Caps'i kazananı)
+    tea: new Map(), // "Bu sprint çayın nasıldı?": anonim oy belirteci -> çay. Dışarıya yalnızca sayılar çıkar.
     participants: new Map(), // ws -> {name, color}
     clients: new Set(),
   };
@@ -163,10 +167,25 @@ function roomState(room) {
   return {
     templateId: room.templateId,
     title: room.title,
+    description: room.description,
+    tea: teaCounts(room),
     columns: room.columns,
     items: room.items,
     participants: [...room.participants.values()],
   };
+}
+
+/* ---------- Bu sprint çayın nasıldı? ----------
+   Anonim: her tarayıcı odaya özel rastgele bir belirteç üretir, oy onunla tutulur (fikrini
+   değiştirebilsin, iki kez sayılmasın). Ad tutulmaz, yayına ve odanın durumuna yalnızca
+   çay başına sayılar girer. Anahtarlar src/tea.js ile aynıdır. */
+const TEAS = ["tavsan", "demsiz", "soguk", "kaynamis"];
+const VOTER = /^[A-Za-z0-9-]{8,64}$/;
+
+function teaCounts(room) {
+  const counts = Object.fromEntries(TEAS.map((t) => [t, 0]));
+  for (const tea of room.tea.values()) counts[tea] += 1;
+  return counts;
 }
 
 function broadcast(roomId, sender, message, includeSender = false) {
@@ -410,6 +429,21 @@ wss.on("connection", (ws, req) => {
       case "title": {
         room.title = String(msg.title || "Retro").slice(0, 120);
         broadcast(roomId, ws, { type: "title", title: room.title }, true);
+        break;
+      }
+
+      case "description": {
+        room.description = String(msg.description || "").trim().slice(0, 280);
+        broadcast(roomId, ws, { type: "description", description: room.description }, true);
+        break;
+      }
+
+      case "tea": {
+        if (typeof msg.voter !== "string" || !VOTER.test(msg.voter)) return;
+        if (msg.tea === null) room.tea.delete(msg.voter);
+        else if (TEAS.includes(msg.tea)) room.tea.set(msg.voter, msg.tea);
+        else return;
+        broadcast(roomId, ws, { type: "tea", tea: teaCounts(room) }, true);
         break;
       }
 

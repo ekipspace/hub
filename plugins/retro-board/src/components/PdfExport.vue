@@ -8,8 +8,15 @@ import { useBoardStore } from "../stores/board";
 import { withBase } from "../base";
 import { markerToken } from "../markers";
 import { showToast } from "../toast";
+import { TEAS } from "../tea";
 
 const store = useBoardStore();
+
+/* "Bu sprint çayın nasıldı?" sonucu, tek satır: "Çaylar: Tavşan kanı 3 · Soğumuş çay 1" */
+function teaLine() {
+  const parts = TEAS.filter((t) => store.tea[t.key] > 0).map((t) => `${t.name} ${store.tea[t.key]}`);
+  return parts.length ? `Çaylar: ${parts.join(", ")}` : "";
+}
 const busy = ref(false);
 
 function toBase64(buffer) {
@@ -107,10 +114,20 @@ async function run() {
     pdf.text(titleLines, margin, y + 6);
     y += 4 + titleLines.length * 8;
 
+    // Açıklama (ör. Sprint Caps'i kazananı) başlığın hemen altında
+    const description = printable(store.description || "");
+    if (description) {
+      pdf.setFont("roboto", "normal").setFontSize(11).setTextColor(...ink);
+      const descLines = pdf.splitTextToSize(`“${description}”`, contentW);
+      pdf.text(descLines, margin, y + 1);
+      y += descLines.length * 5.2 + 2;
+    }
+
     pdf.setFont("roboto", "normal").setFontSize(9).setTextColor(...soft);
     const meta = [
       exportTime,
       store.participants.length ? `Katılımcılar: ${store.participants.map((p) => printable(p.name)).join(", ")}` : "",
+      teaLine(),
     ]
       .filter(Boolean)
       .join("  ·  ");

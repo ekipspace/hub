@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { withBase, wsUrl, HOME_URL } from "../base";
 import { buildLocalBoard } from "../templates";
+import { emptyTea, teaVoter, savedTea, saveTea, TEA_KEYS } from "../tea";
 import { showToast } from "../toast";
 
 const NAME_KEY = "retro-board-name";
@@ -26,6 +27,15 @@ function colorFor(name) {
   return `hsl(${hash % 360}, 45%, 45%)`;
 }
 
+/* Sunucudan ya da yerelden gelen çay sayıları: bilinmeyen anahtar atılır, eksik olan 0 olur. */
+function normalizeTea(raw) {
+  const out = emptyTea();
+  if (raw && typeof raw === "object") {
+    for (const k of TEA_KEYS) out[k] = Math.max(0, Number(raw[k]) || 0);
+  }
+  return out;
+}
+
 /* Supabase taşıyıcısı (src/supabase.js). Reaktif durumda tutulmaz: istemci nesnesi büyüktür. */
 let transport = null;
 
@@ -42,6 +52,10 @@ export const useBoardStore = defineStore("board", {
   state: () => ({
     roomId: new URLSearchParams(location.search).get("room") || null,
     title: "Retro Board",
+    description: "",
+    /* "Bu sprint çayın nasıldı?": çay başına kaç kişi (anonim) ve bu tarayıcının seçimi */
+    tea: emptyTea(),
+    myTea: null,
     columns: [],
     items: [],
     participants: [],
@@ -142,6 +156,9 @@ export const useBoardStore = defineStore("board", {
         if (raw) {
           const parsed = JSON.parse(raw);
           this.title = parsed.title || this.title;
+          this.description = typeof parsed.description === "string" ? parsed.description : "";
+          this.tea = normalizeTea(parsed.tea);
+          this.myTea = TEA_KEYS.includes(parsed.myTea) ? parsed.myTea : null;
           this.columns = Array.isArray(parsed.columns) ? parsed.columns : [];
           this.items = Array.isArray(parsed.items) ? parsed.items : [];
         }
@@ -159,6 +176,9 @@ export const useBoardStore = defineStore("board", {
         if (!res.ok) throw new Error(String(res.status));
         const data = await res.json();
         this.title = data.title || "Retro";
+        this.description = data.description || "";
+        this.tea = normalizeTea(data.tea);
+        this.myTea = savedTea(this.roomId);
         this.columns = data.columns || [];
         this.items = data.items || [];
         this.participants = data.participants || [];
@@ -174,6 +194,8 @@ export const useBoardStore = defineStore("board", {
       switch (m.type) {
         case "sync":
           this.title = m.title;
+          this.description = m.description || "";
+          this.tea = normalizeTea(m.tea);
           this.columns = m.columns;
           this.items = m.items;
           this.participants = m.participants;
@@ -210,6 +232,12 @@ export const useBoardStore = defineStore("board", {
           break;
         case "title":
           this.title = m.title;
+          break;
+        case "description":
+          this.description = m.description || "";
+          break;
+        case "tea":
+          this.tea = normalizeTea(m.tea);
           break;
         case "clear":
           this.items = [];
@@ -249,6 +277,9 @@ export const useBoardStore = defineStore("board", {
 
     setRoom(room) {
       this.title = room.title || "Retro";
+      this.description = room.description || "";
+      this.tea = normalizeTea(room.tea);
+      this.myTea = savedTea(this.roomId);
       this.columns = room.columns || [];
       this.items = room.items || [];
     },
@@ -314,7 +345,17 @@ export const useBoardStore = defineStore("board", {
 
     saveLocal() {
       if (!this.roomId) {
-        writeStorage(LOCAL_KEY, JSON.stringify({ title: this.title, columns: this.columns, items: this.items }));
+        writeStorage(
+          LOCAL_KEY,
+          JSON.stringify({
+            title: this.title,
+            description: this.description,
+            tea: this.tea,
+            myTea: this.myTea,
+            columns: this.columns,
+            items: this.items,
+          }),
+        );
       }
     },
 
@@ -457,6 +498,32 @@ export const useBoardStore = defineStore("board", {
       else this.saveLocal();
     },
 
+    setDescription(d) {
+      const text = String(d || "").trim().slice(0, 280);
+      if (text === this.description) return;
+      this.description = text;
+      if (this.roomId) this.send({ type: "description", description: text });
+      else this.saveLocal();
+    },
+
+    /* Çay seçimi anonimdir: sunucuya ad değil, bu tarayıcının rastgele belirteci gider.
+       Aynı çaya yeniden basmak seçimi geri alır. Sayılar sunucudan gelene kadar burada güncellenir. */
+    pickTea(key) {
+      if (!TEA_KEYS.includes(key)) return;
+      const next = this.myTea === key ? null : key;
+      const counts = { ...this.tea };
+      if (this.myTea) counts[this.myTea] = Math.max(0, counts[this.myTea] - 1);
+      if (next) counts[next] += 1;
+      this.tea = counts;
+      this.myTea = next;
+      if (this.roomId) {
+        saveTea(this.roomId, next);
+        this.send({ type: "tea", voter: teaVoter(), tea: next });
+      } else {
+        this.saveLocal();
+      }
+    },
+
     clearAll() {
       this.items = [];
       if (this.roomId) this.send({ type: "clear" });
@@ -502,13 +569,16 @@ export const useBoardStore = defineStore("board", {
     /* Tek cihaz modu: board localStorage'ta tutulur, başkası göremez. */
     createLocalBoard(templateId, customColumns) {
       const board = buildLocalBoard(templateId, customColumns);
-      const saved = writeStorage(LOCAL_KEY, JSON.stringify({ title: board.title, columns: board.columns, items: [] }));
+      const saved = writeStorage(LOCAL_KEY, JSON.stringify({ title: board.title, description: "", columns: board.columns, items: [] }));
       if (this.roomId) {
         // Bir oda adresindeysek yerel board'a geçmek için adresi temizle
         if (saved) location.href = HOME_URL;
         return;
       }
       this.title = board.title;
+      this.description = "";
+      this.tea = emptyTea();
+      this.myTea = null;
       this.columns = board.columns;
       this.items = [];
       this.gif.picked = null;
