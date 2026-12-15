@@ -20,10 +20,10 @@
   gap: var(--s2) var(--s4);
   margin-bottom: var(--s5);
 }
-.board-head__title { display: flex; align-items: center; gap: var(--s1); min-width: 0; }
+.board-head__title { display: flex; align-items: center; gap: var(--s1); min-width: 0; flex-shrink: 0; max-width: 100%; margin-left: calc(var(--s2) * -1); }
 .board-title {
   min-width: 48px; max-width: 100%;
-  padding: 2px var(--s2); margin-left: calc(var(--s2) * -1);
+  padding: 2px var(--s2);
   border-radius: var(--r-sm);
   overflow-wrap: anywhere; cursor: text;
   transition: background-color 150ms var(--ease);
