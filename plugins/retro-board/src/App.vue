@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { NConfigProvider } from "naive-ui";
 import { useBoardStore } from "./stores/board";
 import { HOME_URL } from "./base";
@@ -12,6 +12,7 @@ import NameDialog from "./components/NameDialog.vue";
 import TemplateDialog from "./components/TemplateDialog.vue";
 import GifPicker from "./components/GifPicker.vue";
 import PdfExport from "./components/PdfExport.vue";
+import TeaCheck from "./components/TeaCheck.vue";
 import ConfirmDialog from "./components/ConfirmDialog.vue";
 
 const store = useBoardStore();
@@ -61,6 +62,33 @@ function commitTitle(e) {
   const t = (e.target.textContent || "").trim() || "Retro";
   store.setTitle(t);
   e.target.textContent = t;
+}
+
+/* Açıklama: başlığın altında tek paragraf. Başkası değiştirince (ör. Sprint Caps'i kazananı
+   yapıştırıldığında) yazı soldan sağa açılarak gelir. */
+const descEl = ref(null);
+const descFresh = ref(false);
+watch(
+  () => store.description,
+  (now, before) => {
+    if (before !== undefined && now && now !== before) {
+      descFresh.value = false;
+      requestAnimationFrame(() => (descFresh.value = true));
+    }
+  },
+);
+
+function commitDescription(e) {
+  const t = (e.target.textContent || "").trim().slice(0, 280);
+  store.setDescription(t);
+  e.target.textContent = t;
+}
+
+function onDescKeydown(e) {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    e.target.blur();
+  }
 }
 
 function onTitleKeydown(e) {
@@ -226,6 +254,7 @@ function exportPdf() {
             </button>
           </h2>
 
+
           <span class="status" :class="status.cls" role="status" :title="status.title || null">{{ status.text }}</span>
 
           <ul v-if="store.participants.length" class="people" aria-label="Katılımcılar">
@@ -268,6 +297,21 @@ function exportPdf() {
             </button>
           </div>
         </div>
+
+        <p
+          ref="descEl"
+          class="board-desc"
+          :class="{ 'is-new': descFresh, 'is-empty': !store.description }"
+          contenteditable="true"
+          role="textbox"
+          aria-label="Board açıklaması"
+          data-placeholder="Açıklama ekle: ör. Sprint Caps'i kazanan altyazısı"
+          spellcheck="false"
+          @blur="commitDescription"
+          @keydown="onDescKeydown"
+        >{{ store.description }}</p>
+
+        <TeaCheck v-if="store.columns.length" />
 
         <div v-if="store.columns.length" class="board">
           <BoardColumn v-for="(col, i) in store.columns" :key="col.key" :column="col" :index="i" />

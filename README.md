@@ -272,7 +272,8 @@ internete açıktır.
 Hub'da hesap yok; oda ya da çalışma alanı kimliği (uuid) linki bilenin girdiği anahtardır.
 Yayınlanabilir anahtar herkese açık olduğu için tablolara doğrudan erişim kapalıdır (RLS açık,
 politika yok). İstemci yalnızca `retro_*`, `poker_*` ve `mock_*` fonksiyonlarını çağırabilir; onlar kimliği
-ister ve sınırları uygular (Retro: kart 500 karakter, oda başına 500 kart, 2-5 kolon; Mock API:
+ister ve sınırları uygular (Retro: kart 500 karakter, oda başına 500 kart, 2-5 kolon, açıklama 280 karakter,
+çay yoklamasında oda başına 200 anonim oy ve dışarıya yalnızca sayılar; Mock API:
 body 20.000 karakter, gecikme en çok 10 sn, alan başına 100 endpoint; Scrum Poker: oda başına
 200 task, task açıklaması 2.000 karakter, deste 2-20 kart). Yeni bir plugin Supabase
 kullanacaksa aynı düzeni izlesin: tablo kapalı, erişim fonksiyonla.
