@@ -6,7 +6,7 @@ deployment/ingress yok; hub tek image, pluginler onun içinde:
 - **Frontend'li pluginler** → `plugins.json`'daki `dist` klasörü hub tarafından
   `/apps/<id>/` altından servis edilir. Bu klasör ya bir build çıktısıdır
   (retro-board, Vite) ya da elle yazılıp commit edilmiş statik dosyalardır
-  (text-diff, dev-toolbox, mock-api). Kodu başka bir repoda yaşayan plugin
+  (text-diff, dev-toolbox, mock-api, file-drop). Kodu başka bir repoda yaşayan plugin
   (gamehub) build sırasında oradan çekilir.
 - **Backend'li pluginler** → hub tarafından child process olarak spawn edilir,
   `/apps/<id>/api/*` ve `/apps/<id>/ws` child'a proxy'lenir (lazy start).
@@ -116,7 +116,7 @@ script'ine bakarak karar verir:
 | --- | --- | --- |
 | **Build'li** (retro-board) | `plugins/<id>/package.json` içinde `scripts.build` var | `dist` build çıktısını göstersin; vite `base` ayarı `"./"` olsun (hub'da da Pages'te de çalışsın). Image build'i `npm install && npm run build` çalıştırır, dist'i commit etmen gerekmez. |
 | **Dış kaynaklı** (gamehub) | `plugins.json`'da `source` var | Aşağıya bak: [Başka bir repodaki uygulamayı plugin yapmak](#başka-bir-repodaki-uygulamayı-plugin-yapmak). |
-| **Statik** (text-diff, dev-toolbox, mock-api) | `build` script'i (veya `package.json`) yok | Dosyaları elle yaz, **git'e commit et**, `dist` o klasörü göstersin (adı `dist` olmak zorunda değil). İçinde `index.html` olmalı. |
+| **Statik** (text-diff, dev-toolbox, mock-api, file-drop) | `build` script'i (veya `package.json`) yok | Dosyaları elle yaz, **git'e commit et**, `dist` o klasörü göstersin (adı `dist` olmak zorunda değil). İçinde `index.html` olmalı. |
 | **Backend'den servis** (bruno-syncer) | `"dist": null`, `"pathRewrite": true` | HTML'i backend `/` altından döner; hub mutlak yolları `/apps/<id>/` ile yeniden yazar. |
 
 Her iki frontend türünde de `dist/index.html` bulunamazsa script hata verir ve
