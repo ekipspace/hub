@@ -39,3 +39,6 @@ __pycache__/
 .impeccable/review/
 .impeccable/mocks/
 .impeccable/build/
+
+# Nabız derleme çıktısı (CI ve image build her seferinde yeniden derler)
+/plugins/nabiz/dist/

@@ -9,9 +9,9 @@ export default defineConfig({
   server: {
     port: 5174,
     proxy: {
-      // Geliştirme sırasında API/WS plugin backend'ine düşer (hub bu backend'i :4104'te çalıştırır)
-      "/api": "http://localhost:4104",
-      "/ws": { target: "ws://localhost:4104", ws: true },
+      // Geliştirme sırasında API/WS plugin backend'ine düşer (hub bu backend'i :4105'te çalıştırır)
+      "/api": "http://localhost:4105",
+      "/ws": { target: "ws://localhost:4105", ws: true },
       // Ortak tasarım sistemi hub'dan gelir
       "^/assets/(hub\\.css|hub-config\\.json|icons\\.svg|favicon\\.svg|fonts/.*)": "http://localhost:4100",
     },
