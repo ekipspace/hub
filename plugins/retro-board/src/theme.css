@@ -369,6 +369,7 @@
   100% { transform: none; }
 }
 .owner-claim { border-style: dashed; }
+[data-theme="dark"] .owner-badge { border-color: #8a6d24; background: #2e2610; color: #f0d68a; }
 /* Düzenlenemeyen başlık ve açıklama: imleç ve vurgu yok */
 .board-title[contenteditable="false"], .board-desc[contenteditable="false"] { cursor: default; }
 .board-desc[contenteditable="false"]:hover { background: none; color: var(--muted); }
