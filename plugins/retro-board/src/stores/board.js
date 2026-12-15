@@ -1,8 +1,9 @@
 import { defineStore } from "pinia";
 import { withBase, wsUrl, HOME_URL } from "../base";
 import { buildLocalBoard } from "../templates";
-import { emptyTea, teaVoter, savedTea, saveTea, TEA_KEYS } from "../tea";
+import { emptyTea, teaVoter, savedTea, saveTea, savedVotes, saveVotes, TEA_KEYS } from "../tea";
 import { showToast } from "../toast";
+import { withEmoji } from "../emoji";
 
 const NAME_KEY = "retro-board-name";
 const LOCAL_KEY = "retro-board-local-v1";
@@ -56,6 +57,8 @@ export const useBoardStore = defineStore("board", {
     /* "Bu sprint çayın nasıldı?": çay başına kaç kişi (anonim) ve bu tarayıcının seçimi */
     tea: emptyTea(),
     myTea: null,
+    /* Bu tarayıcının kart oyları: kart id -> 1 (👍) | -1 (👎) */
+    myVotes: {},
     columns: [],
     items: [],
     participants: [],
@@ -94,6 +97,7 @@ export const useBoardStore = defineStore("board", {
   actions: {
     /* ---------- Başlatma ---------- */
     async init() {
+      this.myVotes = savedVotes(this.roomId);
       await this.loadFeatures();
       try {
         if (!this.roomId) {
@@ -219,6 +223,14 @@ export const useBoardStore = defineStore("board", {
           if (it) {
             it.text = m.text;
             if (m.done !== undefined) it.done = m.done;
+          }
+          break;
+        }
+        case "react": {
+          const it = this.items.find((i) => i.id === m.id);
+          if (it) {
+            it.likes = Number(m.likes) || 0;
+            it.dislikes = Number(m.dislikes) || 0;
           }
           break;
         }
@@ -456,17 +468,19 @@ export const useBoardStore = defineStore("board", {
     },
 
     /* ---------- Item aksiyonları ---------- */
-    addItem(colKey, text, gif) {
+    addItem(colKey, rawText, gif) {
+      const text = withEmoji(rawText);
       if (!text && !gif) return;
       if (this.roomId) {
         this.send({ type: "add", col: colKey, text, gif });
       } else {
-        this.items.push({ id: makeId(), col: colKey, text, done: false, author: "Ben", gif: gif || null });
+        this.items.push({ id: makeId(), col: colKey, text, done: false, likes: 0, dislikes: 0, author: "Ben", gif: gif || null });
         this.saveLocal();
       }
     },
 
-    updateItem(item, newText) {
+    updateItem(item, rawText) {
+      const newText = withEmoji(rawText);
       if (!newText || newText === item.text) return;
       item.text = newText;
       if (this.roomId) this.send({ type: "update", id: item.id, text: newText, done: item.done });
@@ -476,6 +490,25 @@ export const useBoardStore = defineStore("board", {
     toggleDone(item) {
       item.done = !item.done;
       if (this.roomId) this.send({ type: "update", id: item.id, text: item.text, done: item.done });
+      else this.saveLocal();
+    },
+
+    /* 👍 ya da 👎. Aynısına yeniden basmak oyu geri alır, ötekine basmak çevirir.
+       Sayılar hemen burada güncellenir; sunucunun yayını gelince onunkiyle düzelir. */
+    react(item, vote) {
+      if (vote !== 1 && vote !== -1) return;
+      const before = this.myVotes[item.id] || 0;
+      const next = before === vote ? 0 : vote;
+      const likes = (item.likes || 0) - (before === 1 ? 1 : 0) + (next === 1 ? 1 : 0);
+      const dislikes = (item.dislikes || 0) - (before === -1 ? 1 : 0) + (next === -1 ? 1 : 0);
+      item.likes = Math.max(0, likes);
+      item.dislikes = Math.max(0, dislikes);
+      const votes = { ...this.myVotes };
+      if (next) votes[item.id] = next;
+      else delete votes[item.id];
+      this.myVotes = votes;
+      saveVotes(this.roomId, votes);
+      if (this.roomId) this.send({ type: "react", id: item.id, voter: teaVoter(), vote: next });
       else this.saveLocal();
     },
 

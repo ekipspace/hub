@@ -5,6 +5,7 @@ import { useBoardStore } from "../stores/board";
 import { markerColor } from "../markers";
 import Icon from "./Icon.vue";
 import RetroCard from "./RetroCard.vue";
+import EmojiPicker from "./EmojiPicker.vue";
 
 const props = defineProps({
   column: { type: Object, required: true },
@@ -43,6 +44,24 @@ function submit() {
   store.addItem(props.column.key, text, gif);
   draft.value = "";
   store.clearPickedGif(props.column.key);
+}
+
+/* Seçilen emoji imlecin olduğu yere girer; imleç bilinmiyorsa sona eklenir. */
+const inputRef = ref(null);
+function insertEmoji(emoji) {
+  const el = inputRef.value && inputRef.value.textareaElRef;
+  const text = draft.value;
+  if (el && typeof el.selectionStart === "number") {
+    const at = el.selectionStart;
+    const end = el.selectionEnd;
+    draft.value = text.slice(0, at) + emoji + text.slice(end);
+    nextTick(() => {
+      el.focus();
+      el.setSelectionRange(at + emoji.length, at + emoji.length);
+    });
+  } else {
+    draft.value = text + emoji;
+  }
 }
 
 function onKeydown(e) {
@@ -85,6 +104,7 @@ function onKeydown(e) {
 
       <div class="composer__row">
         <NInput
+          ref="inputRef"
           v-model:value="draft"
           type="textarea"
           :autosize="{ minRows: 1, maxRows: 4 }"
@@ -93,6 +113,7 @@ function onKeydown(e) {
           placeholder="Madde ekle..."
           @keydown="onKeydown"
         />
+        <EmojiPicker :label="`${column.label}: emoji ekle`" :disabled="store.roomGone" @pick="insertEmoji" />
         <button
           v-if="store.features.gifs"
           class="btn"
