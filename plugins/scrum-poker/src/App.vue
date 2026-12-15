@@ -4,6 +4,7 @@ import { store, init, backend, isOwner, join, roomUrl, copyText } from "./store"
 import { HOME_URL } from "./base";
 import { toast, showToast } from "./toast";
 import { resultsMarkdown } from "./export";
+import { exportPdf } from "./pdf";
 import Icon from "./components/Icon.vue";
 import HomeView from "./components/HomeView.vue";
 import RoomView from "./components/RoomView.vue";
@@ -47,6 +48,20 @@ async function copyLink(owner) {
   );
 }
 
+const pdfBusy = ref(false);
+async function downloadPdf() {
+  if (pdfBusy.value) return;
+  pdfBusy.value = true;
+  try {
+    await exportPdf(store);
+  } catch (e) {
+    console.error(e);
+    showToast(`PDF oluşturulamadı: ${e.message}`, 5000);
+  } finally {
+    pdfBusy.value = false;
+  }
+}
+
 async function copyResults() {
   const ok = await copyText(resultsMarkdown(store));
   showToast(ok ? "Sonuçlar tablo olarak kopyalandı (Markdown)" : "Kopyalanamadı");
@@ -61,8 +76,11 @@ async function copyResults() {
         <Icon :name="store.me.spectator ? 'eye' : 'users'" />
         <span class="me-chip__name">{{ store.me.name }}</span>
       </button>
-      <button class="btn btn--ghost btn--sm" type="button" :disabled="!store.tasks.length" @click="copyResults">
-        <Icon name="copy" /><span class="hide-sm">Sonuçlar</span>
+      <button class="btn btn--ghost btn--sm btn--icon" type="button" :disabled="!store.tasks.length" title="Sonuçları Markdown tablo olarak kopyala" aria-label="Sonuçları kopyala" @click="copyResults">
+        <Icon name="copy" />
+      </button>
+      <button class="btn btn--ghost btn--sm" type="button" :disabled="!store.tasks.length" :aria-busy="pdfBusy ? 'true' : null" title="Sonuçları PDF olarak indir" @click="downloadPdf">
+        <Icon name="pdf" /><span class="hide-sm">{{ pdfBusy ? "Hazırlanıyor..." : "PDF" }}</span>
       </button>
       <button v-if="isOwner" class="btn btn--ghost btn--sm" type="button" title="Odayı yönetecek başka biri için link" @click="copyLink(true)">
         <Icon name="star" /><span class="hide-sm">Yönetici linki</span>
