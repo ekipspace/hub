@@ -313,7 +313,12 @@ Renksiz sayılacak kadar sakin bir gri ve beyaz zemin üstünde tek bir teal; ye
 - **Uyarı** (`warn` #8a5a00, `warn-soft` #fdf1d3, `warn-border` #e6cf94): Başlatılıyor noktası (yanıp söner), uyarı notu. Uyarı notunun metni #6b4600, tamam notunun metni #075c3f.
 - **Tehlike** (`danger` #b42318, `danger-hover` #932017, `danger-soft` #fdecea, `danger-border` #e7b5af): Silme butonu, hata metni, çökmüş sunucu, geçersiz alan kenarı, diff'te silinen satır.
 
-`accent-pressed`, `accent-ring` ve üç `*-border` değeri `hub.css` içinde CSS değişkeni olarak değil, yazılı değer olarak geçer; adlar bu belgeye aittir.
+`accent-pressed`, `accent-ring`, üç `*-border`, `ok-ink`/`warn-ink` (not metni), `backdrop` (dialog perdesi), `toast-bg`/`toast-ink` ve `chevron` (select oku) da `hub.css` içinde CSS değişkenidir; böylece iki temada da doğru değeri alırlar.
+
+### Koyu tema
+Aynı tokenlar `[data-theme="dark"]` altında gece tonlarına döner: zemin #0b111c, yüzey #131b29, çökük #0f1622, çizgi #233045 / #34445e, mürekkep #e7ecf4, soluk #98a4b9. Teal koyu zeminde okunsun diye açılır (#2fb8a8, hover #4fcabb); üstündeki yazı (`accent-ink`) bu yüzden koyudur (#04201d). Durum renkleri de açılır (ok #3ccf91, warn #e8b04b, danger #f2766b), `*-soft` zeminleri koyulaşır.
+
+Tema `assets/theme.js` ile seçilir: her sayfa onu `<head>` içinde hub.css'ten hemen sonra düz bir script olarak yükler. Seçim yoksa işletim sistemi izlenir; üst bardaki ay/güneş anahtarı seçimi `localStorage` (`hub-theme`) içine yazar, hub ve bütün pluginler aynı seçimi kullanır. Değişim, anahtardan yayılan bir daireyle açılır (View Transitions; azaltılmış hareket tercihinde anında). Plugin kendi renginde sabit bir değer kullanıyorsa koyu karşılığını `[data-theme="dark"]` altında verir. PDF ve yazdırma her zaman açık temayla çizilir: PDF kodu tokenları `[data-theme="light"]` taşıyan bir öğeden okur.
 
 ### Named Rules
 **The Tek Teal Rule.** Sayfada aksiyonu, seçimi ve aracın işaretini gösteren tek renk tealdir. İkinci bir vurgu rengi eklenmez; bir şeyin öne çıkması gerekiyorsa teal olur ya da öne çıkmaz.

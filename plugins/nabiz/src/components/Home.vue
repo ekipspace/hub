@@ -196,6 +196,9 @@ const codeOk = computed(() => joinCode.value.replace(/\D/g, "").length === 6);
 .act--poll { --act-color: #0369a1; }
 .act--quiz { --act-color: #b45309; }
 .act--wordcloud { --act-color: #6d28d9; }
+[data-theme="dark"] .act--poll { --act-color: #38bdf8; }
+[data-theme="dark"] .act--quiz { --act-color: #f0a94a; }
+[data-theme="dark"] .act--wordcloud { --act-color: #a78bfa; }
 .act--qa { --act-color: var(--accent); }
 .act__head { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3) var(--s2) var(--s4); border-bottom: 1px solid var(--border); background: var(--surface-sunken); }
 .act__n { font-weight: 600; color: var(--muted); }

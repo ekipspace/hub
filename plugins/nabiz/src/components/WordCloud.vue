@@ -136,6 +136,10 @@ const empty = computed(() => !props.words.length);
 .cloud__w--c3 { color: #6d28d9; }
 .cloud__w--c4 { color: #be123c; }
 .cloud__w--c5 { color: #0369a1; }
+[data-theme="dark"] .cloud__w--c2 { color: #f0a94a; }
+[data-theme="dark"] .cloud__w--c3 { color: #a78bfa; }
+[data-theme="dark"] .cloud__w--c4 { color: #fb7185; }
+[data-theme="dark"] .cloud__w--c5 { color: #38bdf8; }
 .cloud__w--top { animation: glow 2.4s ease-in-out infinite; }
 @keyframes glow { 50% { text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent); } }
 .word-enter-active { animation: pop 650ms cubic-bezier(0.2, 1.4, 0.4, 1) both; }

@@ -288,7 +288,7 @@ onBeforeUnmount(() => {
 .pl__verdict.is-bad { background: var(--danger-soft); color: var(--danger); animation: shake 500ms; }
 .pl__verdict.is-none { background: var(--surface-sunken); color: var(--muted); }
 .pl__verdict-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: currentColor; }
-.pl__verdict-icon .icon { color: #fff; width: 30px; height: 30px; stroke-width: 2.4; }
+.pl__verdict-icon .icon { color: var(--surface); width: 30px; height: 30px; stroke-width: 2.4; }
 .pl__points { font-size: 22px; font-weight: 800; }
 .pl__rank { font-size: 72px; font-weight: 800; color: var(--accent); line-height: 1; animation: pop 700ms cubic-bezier(0.2, 1.4, 0.4, 1); }
 .pl__wave { display: flex; gap: 6px; height: 40px; align-items: center; margin-bottom: var(--s2); }
@@ -305,7 +305,7 @@ onBeforeUnmount(() => {
 .pl__qa li.is-done { opacity: 0.55; }
 .pl__qtext { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .pl__vote { display: inline-flex; align-items: center; gap: 4px; flex: none; height: 34px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; transition: all 150ms var(--ease); }
-.pl__vote.on { background: var(--accent); border-color: var(--accent); color: #fff; animation: pop 350ms cubic-bezier(0.2, 1.5, 0.4, 1); }
+.pl__vote.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); animation: pop 350ms cubic-bezier(0.2, 1.5, 0.4, 1); }
 .qa-move { transition: transform 500ms var(--ease); }
 .pl__stale { margin-top: var(--s4); }
 .pl-enter-active { transition: opacity 300ms var(--ease), transform 400ms var(--ease); }

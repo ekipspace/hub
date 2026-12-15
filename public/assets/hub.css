@@ -38,7 +38,11 @@
 }
 
 /* ---------- Tokenlar ---------- */
-:root {
+/* Renk tokenları iki temalıdır: açık (varsayılan) ve koyu. Tema <html data-theme="...">
+   ile seçilir; assets/theme.js bu özniteliği sistem tercihine ya da kullanıcının
+   seçimine göre sayfa çizilmeden önce koyar. [data-theme="light"] seçicisi, koyu
+   temadayken açık renkleri okumak isteyenler (PDF çıktısı) için de iş görür. */
+:root, [data-theme="light"] {
   /* zemin ve yüzeyler */
   --bg: #f3f5f7;
   --surface: #ffffff;
@@ -53,19 +57,80 @@
   /* tek aksiyon rengi */
   --accent: #0f766e;
   --accent-hover: #0c5f59;
+  --accent-pressed: #094b46;
   --accent-soft: #e2f2ef;
+  --accent-ring: #bfe3dc;
   --accent-ink: #ffffff;
 
   /* durum renkleri: sadece anlam taşıdıkları yerde */
   --ok: #0a7d55;
   --ok-soft: #e3f5ec;
+  --ok-border: #a9d8c3;
+  --ok-ink: #075c3f;
   --warn: #8a5a00;
   --warn-soft: #fdf1d3;
+  --warn-border: #e6cf94;
+  --warn-ink: #6b4600;
   --danger: #b42318;
   --danger-hover: #932017;
   --danger-soft: #fdecea;
+  --danger-border: #e7b5af;
   --idle: #aab3c2;
 
+  /* katmanlar */
+  --backdrop: rgba(20, 33, 61, 0.38);
+  --toast-bg: #14213d;
+  --toast-ink: #ffffff;
+  /* tek gölge: sadece sayfanın üstüne çıkan katmanlar (dialog, menü) */
+  --overlay-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.2), 0 2px 6px rgba(0, 0, 0, 0.07);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2356617a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
+
+  color-scheme: light;
+}
+
+/* Koyu tema: aynı lacivert aileden gece tonları. Aksiyon rengi koyu zeminde okunsun
+   diye açılır; üstündeki yazı (accent-ink) bu yüzden koyudur. */
+[data-theme="dark"] {
+  --bg: #0b111c;
+  --surface: #131b29;
+  --surface-sunken: #0f1622;
+  --border: #233045;
+  --border-strong: #34445e;
+
+  --ink: #e7ecf4;
+  --muted: #98a4b9;
+
+  --accent: #2fb8a8;
+  --accent-hover: #4fcabb;
+  --accent-pressed: #7bd9cd;
+  --accent-soft: #10302e;
+  --accent-ring: #1d5a53;
+  --accent-ink: #04201d;
+
+  --ok: #3ccf91;
+  --ok-soft: #0f2e22;
+  --ok-border: #1e5a40;
+  --ok-ink: #8be3bb;
+  --warn: #e8b04b;
+  --warn-soft: #2e2410;
+  --warn-border: #6a521c;
+  --warn-ink: #f3cd85;
+  --danger: #f2766b;
+  --danger-hover: #f8a39b;
+  --danger-soft: #351719;
+  --danger-border: #74302c;
+  --idle: #56637a;
+
+  --backdrop: rgba(3, 6, 12, 0.62);
+  --toast-bg: #e7ecf4;
+  --toast-ink: #0b111c;
+  --overlay-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.35);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2398a4b9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
+
+  color-scheme: dark;
+}
+
+:root {
   /* köşeler */
   --r-sm: 6px;
   --r-md: 10px;
@@ -89,12 +154,7 @@
   --bar-h: 56px;
   --wrap: 1168px;
 
-  /* tek gölge: sadece sayfanın üstüne çıkan katmanlar (dialog, menü) */
-  --overlay-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.2), 0 2px 6px rgba(0, 0, 0, 0.07);
-
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-
-  color-scheme: light;
 }
 
 /* ---------- Temel ---------- */
@@ -119,7 +179,7 @@ h3 { font-size: 15px; font-weight: 600; letter-spacing: -0.005em; line-height: 1
 a { color: var(--accent); text-underline-offset: 3px; }
 a:hover { color: var(--accent-hover); }
 button, input, select, textarea { font: inherit; color: inherit; }
-::selection { background: #bfe3dc; color: var(--ink); }
+::selection { background: var(--accent-ring); color: var(--ink); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 [hidden] { display: none !important; }
 
@@ -210,10 +270,10 @@ pre code { background: none; border: 0; padding: 0; }
 .btn:active { background: var(--border); }
 .btn--primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .btn--primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--accent-ink); }
-.btn--primary:active { background: #094b46; }
+.btn--primary:active { background: var(--accent-pressed); border-color: var(--accent-pressed); }
 .btn--ghost { border-color: transparent; background: transparent; color: var(--muted); }
 .btn--ghost:hover { background: var(--bg); border-color: transparent; color: var(--ink); }
-.btn--danger { color: var(--danger); border-color: #e7b5af; }
+.btn--danger { color: var(--danger); border-color: var(--danger-border); }
 .btn--danger:hover { background: var(--danger-soft); border-color: var(--danger); color: var(--danger-hover); }
 .btn--sm { height: 30px; padding: 0 10px; font-size: 13px; border-radius: 8px; }
 .btn--icon { width: 36px; padding: 0; }
@@ -240,13 +300,13 @@ pre code { background: none; border: 0; padding: 0; }
 .input::placeholder, .textarea::placeholder { color: var(--muted); opacity: 1; }
 .input:hover, .select:hover, .textarea:hover { border-color: var(--muted); }
 .input:focus, .select:focus, .textarea:focus {
-  outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px #bfe3dc;
+  outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring);
 }
 .input[aria-invalid="true"], .textarea[aria-invalid="true"] { border-color: var(--danger); }
 .input:disabled, .select:disabled, .textarea:disabled { background: var(--bg); color: var(--muted); cursor: not-allowed; }
 .select {
   appearance: none; padding-right: 32px; cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2356617a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
+  background-image: var(--chevron);
   background-repeat: no-repeat; background-position: right 8px center; background-size: 18px;
 }
 .check { display: inline-flex; align-items: center; gap: var(--s2); font-size: 14px; cursor: pointer; }
@@ -327,8 +387,8 @@ pre code { background: none; border: 0; padding: 0; }
   font-family: var(--mono); font-size: 13px; line-height: 1.6;
   white-space: pre-wrap; word-break: break-word; tab-size: 2;
 }
-.code--ok { border-color: #a9d8c3; background: var(--ok-soft); }
-.code--bad { border-color: #e7b5af; background: var(--danger-soft); color: var(--danger-hover); }
+.code--ok { border-color: var(--ok-border); background: var(--ok-soft); }
+.code--bad { border-color: var(--danger-border); background: var(--danger-soft); color: var(--danger-hover); }
 
 /* ---------- Uyarı satırı ---------- */
 .note {
@@ -337,9 +397,9 @@ pre code { background: none; border: 0; padding: 0; }
   background: var(--surface-sunken); border: 1px solid var(--border);
   font-size: 14px; color: var(--muted);
 }
-.note--ok { background: var(--ok-soft); border-color: #a9d8c3; color: #075c3f; }
-.note--warn { background: var(--warn-soft); border-color: #e6cf94; color: #6b4600; }
-.note--bad { background: var(--danger-soft); border-color: #e7b5af; color: var(--danger-hover); }
+.note--ok { background: var(--ok-soft); border-color: var(--ok-border); color: var(--ok-ink); }
+.note--warn { background: var(--warn-soft); border-color: var(--warn-border); color: var(--warn-ink); }
+.note--bad { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger-hover); }
 
 /* ---------- Boş durum ---------- */
 .empty {
@@ -364,7 +424,7 @@ pre code { background: none; border: 0; padding: 0; }
   background: var(--surface); color: var(--ink);
   box-shadow: var(--overlay-shadow);
 }
-.dialog::backdrop { background: rgba(20, 33, 61, 0.38); }
+.dialog::backdrop { background: var(--backdrop); }
 .dialog__head { display: flex; align-items: center; gap: var(--s3); padding: var(--s4) var(--s5); border-bottom: 1px solid var(--border); }
 .dialog__body { padding: var(--s5); overflow: auto; }
 .dialog__foot { display: flex; justify-content: flex-end; gap: var(--s2); padding: var(--s3) var(--s5); border-top: 1px solid var(--border); }
@@ -374,10 +434,27 @@ pre code { background: none; border: 0; padding: 0; }
   position: fixed; left: 50%; bottom: 24px; z-index: 100;
   transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
   padding: 10px 16px; border-radius: var(--r-md);
-  background: var(--ink); color: #fff; font-size: 14px; font-weight: 500;
+  background: var(--toast-bg); color: var(--toast-ink); font-size: 14px; font-weight: 500;
   transition: opacity 180ms var(--ease), transform 180ms var(--ease);
 }
 .toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- Tema anahtarı (assets/theme.js üst bara ekler) ---------- */
+.theme-toggle { color: var(--muted); }
+.theme-toggle:hover { color: var(--ink); }
+.theme-toggle svg { width: 20px; height: 20px; overflow: visible; }
+.theme-toggle__sun { transform-origin: 12px 12px; transition: transform 500ms var(--ease); }
+.theme-toggle__core { transform-origin: 12px 12px; transition: transform 500ms var(--ease); }
+.theme-toggle__bite { transition: transform 500ms var(--ease); }
+.theme-toggle__rays { transform-origin: 12px 12px; transition: transform 500ms var(--ease), opacity 300ms var(--ease); }
+[data-theme="dark"] .theme-toggle__sun { transform: rotate(360deg); }
+[data-theme="dark"] .theme-toggle__core { transform: scale(1.55); }
+[data-theme="dark"] .theme-toggle__bite { transform: translate(-6px, 6px); }
+[data-theme="dark"] .theme-toggle__rays { transform: rotate(90deg) scale(0.4); opacity: 0; }
+
+/* Tema değişirken yeni görünüm, anahtardan yayılan bir daire olarak açılır (View Transitions) */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { z-index: 2; }
 
 /* ---------- Küçük ekran ---------- */
 @media (max-width: 720px) {
