@@ -89,6 +89,9 @@ export function createTransport({ url, key }) {
         case "description":
           await rpc("retro_set_description", { p_room: roomId, p_description: msg.description || "" });
           return null;
+        case "react":
+          await rpc("retro_react", { p_room: roomId, p_id: msg.id, p_voter: msg.voter, p_vote: msg.vote });
+          return null;
         case "tea":
           await rpc("retro_set_tea", { p_room: roomId, p_voter: msg.voter, p_tea: msg.tea });
           return null;

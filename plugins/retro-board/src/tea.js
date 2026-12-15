@@ -53,3 +53,20 @@ export function savedTea(roomId) {
 export function saveTea(roomId, key) {
   if (roomId) write(PICK_KEY + roomId, key);
 }
+
+/* Kartlara 👍 / 👎: aynı anonim belirteçle verilir. Bu tarayıcının o odadaki oyları
+   (kart id -> 1 | -1) yalnızca burada durur; sunucu yalnızca sayıları gösterir. */
+const VOTES_KEY = "retro-votes:";
+
+export function savedVotes(roomId) {
+  try {
+    const raw = JSON.parse(read(VOTES_KEY + (roomId || "local")) || "{}");
+    return raw && typeof raw === "object" ? raw : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveVotes(roomId, votes) {
+  write(VOTES_KEY + (roomId || "local"), JSON.stringify(votes));
+}

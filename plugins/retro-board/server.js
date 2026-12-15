@@ -138,6 +138,7 @@ function createRoom(templateId, customColumns) {
         items: [],
         description: "",
         tea: new Map(),
+        votes: new Map(),
         participants: new Map(),
         clients: new Set(),
       };
@@ -155,6 +156,7 @@ function createRoom(templateId, customColumns) {
     columns: template.columns,
     items: [],
     description: "", // başlığın altındaki kısa açıklama (ör. Sprint Caps'i kazananı)
+    votes: new Map(), // kart id -> (belirteç -> 1 | -1); kartta yalnızca likes/dislikes sayıları durur
     tea: new Map(), // "Bu sprint çayın nasıldı?": anonim oy belirteci -> çay. Dışarıya yalnızca sayılar çıkar.
     participants: new Map(), // ws -> {name, color}
     clients: new Set(),
@@ -385,6 +387,8 @@ wss.on("connection", (ws, req) => {
           col: msg.col,
           text: String(msg.text || "").slice(0, 500),
           done: false,
+          likes: 0,
+          dislikes: 0,
           author: participant ? participant.name : null,
           gif: msg.gif && typeof msg.gif === "object"
             ? { url: String(msg.gif.url).slice(0, 500), width: Number(msg.gif.width) || 200, height: Number(msg.gif.height) || 200 }
@@ -422,6 +426,7 @@ wss.on("connection", (ws, req) => {
 
       case "delete": {
         room.items = room.items.filter((i) => i.id !== msg.id);
+        room.votes.delete(msg.id);
         broadcast(roomId, ws, msg, true);
         break;
       }
@@ -438,6 +443,22 @@ wss.on("connection", (ws, req) => {
         break;
       }
 
+      // Karta 👍 / 👎: kişi başı bir oy (1, -1 ya da 0 = geri al). Çay gibi belirteçle tutulur,
+      // dışarıya yalnızca sayılar çıkar.
+      case "react": {
+        const item = room.items.find((i) => i.id === msg.id);
+        if (!item || typeof msg.voter !== "string" || !VOTER.test(msg.voter)) return;
+        if (![1, -1, 0].includes(msg.vote)) return;
+        let votes = room.votes.get(item.id);
+        if (!votes) room.votes.set(item.id, (votes = new Map()));
+        if (msg.vote === 0) votes.delete(msg.voter);
+        else if (votes.has(msg.voter) || votes.size < 200) votes.set(msg.voter, msg.vote);
+        item.likes = [...votes.values()].filter((v) => v === 1).length;
+        item.dislikes = [...votes.values()].filter((v) => v === -1).length;
+        broadcast(roomId, ws, { type: "react", id: item.id, likes: item.likes, dislikes: item.dislikes }, true);
+        break;
+      }
+
       case "tea": {
         if (typeof msg.voter !== "string" || !VOTER.test(msg.voter)) return;
         if (msg.tea === null) room.tea.delete(msg.voter);
@@ -449,6 +470,7 @@ wss.on("connection", (ws, req) => {
 
       case "clear": {
         room.items = [];
+        room.votes.clear();
         broadcast(roomId, ws, msg, true);
         break;
       }

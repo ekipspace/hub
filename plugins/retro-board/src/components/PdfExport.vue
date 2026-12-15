@@ -161,7 +161,10 @@ async function run() {
         const text = printable(item.text) || (item.gif && item.gif.url ? "(GIF kartı)" : "(boş kart)");
         pdf.setFont("roboto", "normal").setFontSize(10.5);
         const lines = pdf.splitTextToSize(text, contentW - indent);
-        const foot = [printable(item.author), item.gif && item.gif.url ? "GIF" : ""].filter(Boolean).join("  ·  ");
+        const votes = [item.likes ? `+${item.likes}` : "", item.dislikes ? `-${item.dislikes}` : ""].filter(Boolean).join(" / ");
+        const foot = [printable(item.author), item.gif && item.gif.url ? "GIF" : "", votes ? `Oylar: ${votes}` : ""]
+          .filter(Boolean)
+          .join("  ·  ");
         const blockH = lines.length * lineH + (foot ? 4.6 : 0);
         ensure(blockH + 2);
 
