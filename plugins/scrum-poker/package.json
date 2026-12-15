@@ -15,6 +15,7 @@
   "devDependencies": {
     "@supabase/supabase-js": "^2.120.0",
     "@vitejs/plugin-vue": "^5.2.4",
+    "jspdf": "^4.2.1",
     "vite": "^5.4.21",
     "vue": "^3.5.46"
   }

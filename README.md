@@ -210,7 +210,9 @@ Planning poker odası. Hesap yoktur; oda linkini bilen girer ve oy verir.
 - **Tam hub:** `server.js` odaları bellekte tutar (pod yeniden başlayınca silinir). **Pages:** aynı
   kurallar `supabase/migrations/*_scrum_poker.sql` içindeki `poker_*` fonksiyonlarındadır; iki taraf
   aynı mesaj biçimini kullanır, arayüz (`src/store.js`) hangisiyle konuştuğunu bilmez.
-- Sonuçlar "Sonuçlar" düğmesiyle Markdown tablo olarak kopyalanır. Oylama sırasında `1`-`9`, `0`
+- Sonuçlar "PDF" düğmesiyle indirilir (Retro Board'daki gibi metin tabanlı PDF, Roboto gömülü:
+  özet tablo, her task'ın açıklaması, oyları ve istatistiği) ya da kopyalama düğmesiyle Markdown
+  tablo olarak panoya alınır. Oylama sırasında `1`-`9`, `0`
   tuşları destedeki kartları seçer.
 
 ## Supabase
