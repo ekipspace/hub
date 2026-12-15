@@ -25,6 +25,8 @@ hub/
     return-link.js  # ortak kabuğu kullanmayan pluginlere "Hub" dönüş bağlantısı
   plugins/
     retro-board/   # Vue 3 (Vite build) + Node WS backend
+    scrum-poker/   # Vue 3 (Vite build) + Node WS backend; Pages'te Supabase
+    nabiz/         # Vue 3 (Vite build) + Node WS röle backend'i: canlı anket, quiz, kelime bulutu
     bruno-syncer/  # Python (FastAPI) backend, frontend'i backend servis eder
     mock-api/      # statik frontend (public/) + bağımlılıksız Node backend
     text-diff/     # sadece statik frontend (dist/ commit'li)
@@ -192,6 +194,25 @@ Final image `node:20-alpine` + Python 3 (Alpine paketi).
   Dockerfile'a ekle ve `plugins.json`'da `command` olarak o venv'in
   `python`'unu ver (`cwd` plugin klasörü olmalı).
 
+## Scrum Poker
+
+Planning poker odası. Hesap yoktur; oda linkini bilen girer ve oy verir.
+
+- **Yönetici:** odayı açan tarayıcıya bir yönetici anahtarı verilir (`localStorage`). Task eklemek,
+  düzenlemek, silmek, oylamayı başlatmak, kartları açmak ve sonucu kaydetmek bu anahtarı ister.
+  "Yönetici linki" (`?room=<id>#key=<anahtar>`) anahtarı başka birine devreder; açılınca anahtar
+  adresten silinip o tarayıcıya kaydedilir. "Davet et" anahtarsız linki kopyalar.
+- **Gizli oy:** kartlar açılana kadar sunucu oy değerlerini kimseye göndermez; herkes yalnızca
+  kimin oy verdiğini görür. Kişi kendi oyunu geri okuyabilir (sayfa yenilenince kartı durur).
+- **Desteler** `plugins/scrum-poker/src/scales.js` içindedir: Fibonacci, değiştirilmiş Fibonacci,
+  T-shirt, 2'nin kuvvetleri, gün ve elle yazılan özel deste. Her destede `?` ve `mola` kartı vardır.
+  Sunucu desteyi odayla saklar ve yalnızca biçimini denetler (2-20 kart, her biri en çok 6 karakter).
+- **Tam hub:** `server.js` odaları bellekte tutar (pod yeniden başlayınca silinir). **Pages:** aynı
+  kurallar `supabase/migrations/*_scrum_poker.sql` içindeki `poker_*` fonksiyonlarındadır; iki taraf
+  aynı mesaj biçimini kullanır, arayüz (`src/store.js`) hangisiyle konuştuğunu bilmez.
+- Sonuçlar "Sonuçlar" düğmesiyle Markdown tablo olarak kopyalanır. Oylama sırasında `1`-`9`, `0`
+  tuşları destedeki kartları seçer.
+
 ## Supabase
 
 GitHub Pages kopyasında Node sunucusu yoktur. Orada sunucu isteyen işleri bir
@@ -201,7 +222,9 @@ etkilenmez; kendi plugin backend'lerini kullanmaya devam eder.
 | Plugin | Supabase'te ne var |
 | --- | --- |
 | Retro Board | Odalar ve kartlar Postgres'te, canlı senkron Realtime Broadcast ile, katılımcılar Presence ile, GIF araması `gifs` Edge Function'ında |
+| Scrum Poker | Odalar, tasklar ve oylar Postgres'te (`poker_*` fonksiyonları), canlı senkron Realtime Broadcast ile, masadakiler Presence ile |
 | Mock API | Endpoint tanımları Postgres'te, mock adresleri `mock` Edge Function'ında (`https://<ref>.supabase.co/functions/v1/mock/<id>/...`), veri üretici tarayıcıda |
+| Nabız | Yalnızca Realtime: sunum ekranı `nabiz:<kod>` kanalına yayar, katılımcılar `nabiz:<kod>:in` kanalına REST ile yazar. Tablo, fonksiyon ya da migration yok; oturumun hakemi sunum ekranını açan tarayıcı |
 | Gamehub | Yalnızca Realtime: masadaki cihazlar `room:<kod>` kanalında Broadcast ve Presence ile konuşur. Tablo, fonksiyon ya da migration yok; oyunun hakemi masayı açan kişinin tarayıcısı |
 
 Supabase ayarlı değilse ya da ağdan ulaşılamıyorsa Retro Board tek cihaz moduna düşer. Mock API
@@ -248,10 +271,11 @@ internete açıktır.
 
 Hub'da hesap yok; oda ya da çalışma alanı kimliği (uuid) linki bilenin girdiği anahtardır.
 Yayınlanabilir anahtar herkese açık olduğu için tablolara doğrudan erişim kapalıdır (RLS açık,
-politika yok). İstemci yalnızca `retro_*` ve `mock_*` fonksiyonlarını çağırabilir; onlar kimliği
-ister ve sınırları uygular (Retro: kart 500 karakter, oda başına 500 kart, 2-5 kolon, açıklama 280 karakter, çay yoklamasında
-oda başına 200 anonim oy ve dışarıya yalnızca sayılar; Mock API:
-body 20.000 karakter, gecikme en çok 10 sn, alan başına 100 endpoint). Yeni bir plugin Supabase
+politika yok). İstemci yalnızca `retro_*`, `poker_*` ve `mock_*` fonksiyonlarını çağırabilir; onlar kimliği
+ister ve sınırları uygular (Retro: kart 500 karakter, oda başına 500 kart, 2-5 kolon, açıklama 280 karakter,
+çay yoklamasında oda başına 200 anonim oy ve dışarıya yalnızca sayılar; Mock API:
+body 20.000 karakter, gecikme en çok 10 sn, alan başına 100 endpoint; Scrum Poker: oda başına
+200 task, task açıklaması 2.000 karakter, deste 2-20 kart). Yeni bir plugin Supabase
 kullanacaksa aynı düzeni izlesin: tablo kapalı, erişim fonksiyonla.
 
 Mock adresleri bilerek herkese açıktır (frontend'ler anahtarsız çağırır): adresteki 16 haneli
@@ -332,7 +356,9 @@ Pages'e hub'ın **statik kopyası** gider: katalog ve tarayıcıda çalışan pl
 | Plugin | Pages'te |
 | --- | --- |
 | Text Diff, Dev Toolbox | Tam çalışır |
+| Nabız | Supabase ayarlıysa cihazlar arası canlı; değilse yalnızca aynı tarayıcının sekmeleri arasında |
 | Retro Board | Supabase ayarlıysa canlı; değilse tek cihaz modunda çalışır (pano tarayıcıda saklanır, canlı oda yok) |
+| Scrum Poker | Supabase ayarlıysa çalışır; değilse katalogda "Sunucu gerekir" olarak görünür (tek kişilik poker anlamsız) |
 | Gamehub | Şu an kapalı, katalogda yok. Açıldığında: Supabase ayarlıysa cihazlar arası oynanır; değilse yalnızca aynı tarayıcının sekmeleri arasında |
 | Mock API | Supabase ayarlıysa çalışır; değilse katalogda "Sunucu gerekir" olarak görünür |
 | Bruno Syncer | Katalogda "Sunucu gerekir" olarak görünür, açılmaz |
@@ -381,7 +407,7 @@ Python'u ve bruno-syncer venv'ini kurar. Build sırasında şu kaynaklara erişi
 gerekir (Jenkins agent'ı kurumsal ağdaysa proxy/mirror buna göre ayarlanmalı):
 
 - Docker Hub — `node:22-alpine` (plugin build'i), `node:20-alpine` (hub)
-- npm registry — hub, retro-board ve gamehub bağımlılıkları
+- npm registry — hub, retro-board, scrum-poker ve gamehub bağımlılıkları
 - GitHub (`github.com`) — Gamehub'ın kaynağı `plugins.json`'daki commit'ten çekilir
 - Alpine paket deposu (`dl-cdn.alpinelinux.org`) — `apk add git`, `apk add python3`
 - PyPI (`pypi.org`, `files.pythonhosted.org`) — bruno-syncer bağımlılıkları
@@ -406,4 +432,19 @@ ulaşılabildiği ayrıca doğrulanmalı.
 
 - **Ortak kader:** tüm pluginler aynı pod'da; bir crash restart'ı hepsini etkileyebilir.
 - **Plugin ekleme = image rebuild** (sonraki adım: hub açılışta plugin'leri dışarıdan çeksin).
-- **State:** in-memory pluginler pod restart'ında veri kaybeder (retro-board odaları gibi).
+- **State:** in-memory pluginler pod restart'ında veri kaybeder (retro-board ve scrum-poker odaları gibi).
+
+## Nabız
+
+Toplantı içi canlı etkileşim: anket, süreli ve puanlı quiz (skor tablosu, kürsü), kelime bulutu,
+oylanan soru-cevap. Sunan kişi hazırlık ekranında etkinlikleri dizer ve "Canlı başlat"a basar;
+sunum ekranı 6 haneli kodu ve QR'ı gösterir, ekip telefondan (`?join=<kod>`) katılır.
+
+- **Hakem sunum ekranıdır.** Oturum durumu, puanlar ve cevaplar sunumu açan tarayıcıda tutulur
+  (`localStorage`); sayfa yenilenirse oturum kaldığı yerden sürer. Sunucu tarafı yalnızca mesaj
+  taşır: tam hubda `server.js` (WebSocket rölesi, durum yok), statik kopyada Supabase Realtime.
+- Katılımcının gönderdiği her şey sunum ekranının yayınında görünene kadar yeniden yollanır; sunum
+  ekranı aynı gönderimi iki kez saymaz.
+- Klavye: `→`/boşluk sonraki adım, `←` önceki, `F` tam ekran. Lobide bir katılımcının adına çift
+  tıklamak onu çıkarır; kelime bulutunda bir kelimeye tıklamak onu buluttan kaldırır.
+- Puan: doğru cevap süreye göre 500–1000 arası, yanlış ya da boş 0.
