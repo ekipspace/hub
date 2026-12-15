@@ -19,6 +19,24 @@
       }
     },
     {
+      "id": "scrum-poker",
+      "name": "Scrum Poker",
+      "description": "Planning poker: oda aç, taskları ekle, herkes kartını kapalı seçsin, birlikte açın. Fibonacci, T-shirt ve kendi desten.",
+      "icon": "scrum-poker",
+      "pages": "supabase-only",
+      "root": "plugins/scrum-poker",
+      "dist": "plugins/scrum-poker/dist",
+      "backend": {
+        "enabled": true,
+        "command": "node",
+        "args": [
+          "server.js"
+        ],
+        "port": 4104,
+        "env": {}
+      }
+    },
+    {
       "id": "bruno-syncer",
       "name": "Bruno Syncer",
       "description": "Swagger/OpenAPI tanımlarını Bruno koleksiyonlarıyla eşitler.",

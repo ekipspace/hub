@@ -1,0 +1,21 @@
+{
+  "name": "scrum-poker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Scrum Poker - Vue 3 frontend, Node WS backend (no DB); GitHub Pages kopyasında Supabase",
+  "type": "commonjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "@vitejs/plugin-vue": "^5.2.4",
+    "vite": "^5.4.21",
+    "vue": "^3.5.46"
+  }
+}
